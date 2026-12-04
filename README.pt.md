@@ -59,6 +59,12 @@ Formado em Análise e Desenvolvimento de Sistemas pela PUC Goiás, hoje em Siste
 <img src="assets/toolbox-pt.svg" width="100%" alt="Ferramentas por camada: modelos e inferência, agentes e protocolos, operação de modelos, dados, plataforma, nuvem, linguagens, embarcados e jogos" />
 
 <!-- ACTIVITY:START -->
+<img src="assets/activity-pt.svg" width="100%" alt="Atividade recente" />
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpedro-fsgs/jpedro-fsgs/output/github-snake-dark.svg" />
+  <img alt="Cobra percorrendo o gráfico de contribuições" src="https://raw.githubusercontent.com/jpedro-fsgs/jpedro-fsgs/output/github-snake.svg" />
+</picture>
 <!-- ACTIVITY:END -->
 
 <img src="assets/footer-pt.svg" width="100%" alt="Bora conversar sobre sistemas?" />

@@ -59,6 +59,12 @@ Degree in Systems Analysis and Development from PUC Goiás, now studying Informa
 <img src="assets/toolbox-en.svg" width="100%" alt="Toolbox by layer: models and inference, agents and protocols, model operations, data, platform, cloud, languages, embedded and games" />
 
 <!-- ACTIVITY:START -->
+<img src="assets/activity-en.svg" width="100%" alt="Recent activity" />
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpedro-fsgs/jpedro-fsgs/output/github-snake-dark.svg" />
+  <img alt="Snake moving through the contribution graph" src="https://raw.githubusercontent.com/jpedro-fsgs/jpedro-fsgs/output/github-snake.svg" />
+</picture>
 <!-- ACTIVITY:END -->
 
 <img src="assets/footer-en.svg" width="100%" alt="Let's talk systems?" />
