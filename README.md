@@ -1,171 +1,130 @@
-<!-- Banner -->
-<img src="https://capsule-render.vercel.app/api?type=waving&height=210&color=0:0f172a,50:1e3a8a,100:2563eb&text=João%20Pedro%20Gonçalves&fontColor=ffffff&fontSize=46&fontAlignY=36&desc=backend%20·%20AI%20·%20IoT%20·%20gamedev&descAlignY=58&descSize=18&animation=fadeIn" width="100%" alt="João Pedro Gonçalves" />
+<img src="assets/header-en.svg" width="100%" alt="João Pedro Gonçalves: infra, networking, devops, mlops, agents, local LLMs" />
 
-<div align="center">
+<p align="center">
+  <a href="https://www.linkedin.com/in/jpedrofsgs/"><img src="https://img.shields.io/badge/linkedin-jpedrofsgs-0b0f14?style=for-the-badge&logo=linkedin&logoColor=ff7a3d&labelColor=0b0f14" alt="LinkedIn" /></a>
+  <a href="https://www.instagram.com/jpedro.fsgs/"><img src="https://img.shields.io/badge/instagram-jpedro.fsgs-0b0f14?style=for-the-badge&logo=instagram&logoColor=ff7a3d&labelColor=0b0f14" alt="Instagram" /></a>
+  <a href="https://jpedro-fsgs.itch.io/"><img src="https://img.shields.io/badge/itch.io-games-0b0f14?style=for-the-badge&logo=itchdotio&logoColor=ff7a3d&labelColor=0b0f14" alt="itch.io" /></a>
+  <a href="mailto:jpedro.fsgs@gmail.com"><img src="https://img.shields.io/badge/email-say_hi-0b0f14?style=for-the-badge&logo=maildotru&logoColor=ff7a3d&labelColor=0b0f14" alt="Email" /></a>
+  <br/>
+  <sub>🇧🇷 <a href="README.pt.md">leia em português</a></sub>
+</p>
 
-<a href="https://github.com/jpedro-fsgs">
-  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=500&size=20&duration=3200&pause=900&color=2563EB&center=true&vCenter=true&width=620&lines=Information+Systems+student+%40+UFG;Backend%2C+automation+and+integrations;RAG%2C+agents+and+LLMs+on+real+problems;ESP32%2C+sensors+and+MQTT+on+the+side;Godot+games+when+there's+time+left+%F0%9F%8E%AE" alt="Typing SVG" />
-</a>
+<img src="rubiks.webp" alt="Rubik's cube" width="132" align="right" />
 
-<br/>
+I like the bottom of the stack. The packet that gets lost between two services, the container that boots differently in production, the model that runs smoothly on a laptop and chokes on the server.
 
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-jpedrofsgs-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/jpedrofsgs/)
-[![Instagram](https://img.shields.io/badge/Instagram-jpedro.fsgs-E4405F?style=for-the-badge&logo=instagram&logoColor=white)](https://www.instagram.com/jpedro.fsgs/)
-[![Letterboxd](https://img.shields.io/badge/Letterboxd-MyouiYoo-202830?style=for-the-badge&logo=letterboxd&logoColor=00E054)](https://letterboxd.com/MyouiYoo/)
-[![itch.io](https://img.shields.io/badge/itch.io-jpedro--fsgs-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white)](https://jpedro-fsgs.itch.io/)
-[![Email](https://img.shields.io/badge/Email-Say_hi-D14836?style=for-the-badge&logo=gmail&logoColor=white)](mailto:jpedro.fsgs@gmail.com)
+These days my time goes to three fronts. **Infrastructure**: Linux, networking, containers, CI/CD and cloud deploys. **Distributed systems**: concurrency, service discovery and messaging. And **AI agents**, from the inside rather than the pretty prompt. I care about the loop underneath: how the model decides which tool to call, what goes in and out of the context, how to notice it got something wrong, and how to make all of it run locally on open models without depending on an API.
 
-<sub>🇧🇷 <a href="README.pt.md">Leia em português</a></sub>
+Degree in Systems Analysis and Development from PUC Goiás, now studying Information Systems at UFG. On the side: ESP32s with sensors and games in Godot.
 
-</div>
+<br clear="right"/>
 
----
+<img src="assets/now-en.svg" width="100%" alt="Status: agents, local LLMs, infra, devops and firmware active; MLOps and distributed systems being learned" />
 
-<img src="rubiks.webp" alt="Rubik's cube" width="150" align="right" />
-
-### 👋 Hi, I'm João Pedro
-
-I'm from **Goiânia, Brazil**. I hold a degree in Systems Analysis and Development from **PUC Goiás** and I'm studying **Information Systems at UFG**.
-
-I like understanding *how things work under the hood*: why a system breaks under load, what an architectural decision costs you later, how to make an LLM answer with sources instead of making things up. This profile is my lab notebook: study projects, experiments, and things I built just to see them work.
-
-```yaml
-now:
-  studying:  [distributed systems, concurrency, neural networks, Go]
-  building:  [RAG agents, full-stack web apps, Godot games]
-  tinkering: [ESP32, e-paper displays, sensors, MQTT]
-  offline:   [movies 🎬, Rubik's cube 🧩, football ⚽]
-  motto:     "You just keep on trying till you run out of cake"
-```
-
----
-
-## 🚀 Featured projects
+<img src="assets/section-projects-en.svg" width="100%" alt="01 projects" />
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>🤖 <a href="https://github.com/jpedro-fsgs/aneel-rag">aneel-rag</a></h3>
-      <b>Retrieval-Augmented Generation</b> system for querying and grounding Brazil's electricity regulator (ANEEL) legislation, with a workflow-based agent architecture and auditable answers.
+      <h3>⚡ <a href="https://github.com/jpedro-fsgs/aneel-rag">ANEEL regulatory agent</a></h3>
+      A <code>FunctionAgent</code> on LlamaIndex Workflows that navigates Brazil's electricity regulation. When it hits a revoked rule, it goes after the successor on its own. Tools have strict Pydantic schemas so the model filters by status and document type instead of guessing, and each session keeps its own memory.
       <br/><br/>
-      <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" />
-      <img src="https://img.shields.io/badge/LLM_Agents-111827?style=flat-square" />
-      <img src="https://img.shields.io/badge/RAG-6B7280?style=flat-square" />
+      <code>fastapi</code> <code>llamaindex</code> <code>qdrant</code> <code>docker</code>
     </td>
     <td width="50%" valign="top">
-      <h3>🎓 <a href="https://github.com/jpedro-fsgs/matriz_curricular">UFG Curriculum Tracker</a></h3>
-      Interactive web app to track progress through UFG course curricula: prerequisites, completed courses and what's left.
+      <h3>💬 <a href="https://github.com/jpedro-fsgs/distributed-systems-chatroom">Pub/sub chat on AWS</a></h3>
+      Real-time chat rooms split into services (auth, rooms and a notification worker) and wired through pub/sub with ordering guarantees. Infra is provisioned by scripts, from security groups to tables: EC2, Lambda, DynamoDB, SNS, ElastiCache and API Gateway WebSocket.
       <br/><br/>
-      <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" />
-      <a href="https://matrizcurricular.goncalvespedro.tech/"><img src="https://img.shields.io/badge/▶_Open-2563EB?style=flat-square" /></a>
+      <code>node</code> <code>aws</code> <code>docker</code> <code>websockets</code> · <a href="https://d6fhcff4usgkp.cloudfront.net/"><b>open →</b></a>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>🧙‍♀️ <a href="https://github.com/jpedro-fsgs/morgana-project">Morgana, a Égide</a></h3>
-      2D action base-defense and wave-survival game: play as a defensive mage protecting her village from creatures of the dark forest.
+      <h3>🧭 <a href="https://github.com/jpedro-fsgs/service-discovery-demo">Service discovery with Consul</a></h3>
+      Microservices that find each other with no fixed addresses: Consul registry and health checks, stateless JWT auth, a Redis-backed feed, and live <i>graceful degradation</i> when a service dies. Infra in Terraform.
       <br/><br/>
-      <img src="https://img.shields.io/badge/Godot-478CBF?style=flat-square&logo=godotengine&logoColor=white" />
-      <a href="https://jpedro-fsgs.itch.io/morgana-a-egide"><img src="https://img.shields.io/badge/▶_Play_on_itch.io-FA5C5C?style=flat-square&logo=itchdotio&logoColor=white" /></a>
+      <code>fastify</code> <code>consul</code> <code>redis</code> <code>terraform</code>
     </td>
     <td width="50%" valign="top">
-      <h3>🌸 <a href="https://github.com/jpedro-fsgs/codice-florae">Codice Florae</a></h3>
-      PvE card game set in a magical garden in trouble, with themed challenges based on the language of flowers.
+      <h3>🏦 <a href="https://github.com/jpedro-fsgs/goias-fomento-bot">GoiásFomento assistant</a></h3>
+      Assistant for Goiás's state development agency, with hybrid search (semantic + BM25), reranking with a timeout fallback, and answers streamed over SSE. Runs on Cloud Run, scaling to zero under a controlled memory ceiling.
       <br/><br/>
-      <img src="https://img.shields.io/badge/Godot-478CBF?style=flat-square&logo=godotengine&logoColor=white" />
-      <a href="https://jpedro-fsgs.itch.io/codice-florae"><img src="https://img.shields.io/badge/▶_Play_on_itch.io-FA5C5C?style=flat-square&logo=itchdotio&logoColor=white" /></a>
+      <code>python</code> <code>qdrant</code> <code>redis</code> <code>cloud run</code>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>🌳 Trie View — <a href="https://github.com/jpedro-fsgs/trie_view_backend">back</a> / <a href="https://github.com/jpedro-fsgs/trie_view_frontend">front</a></h3>
-      Interactive <b>trie</b> visualizer: insert words, match prefixes and watch the tree grow.
+      <h3>🔒 <a href="https://github.com/jpedro-fsgs/concurrency-patterns">concurrency-patterns</a></h3>
+      Producer-consumer with a ring buffer in <b>C with pthreads</b> and <b>Go with goroutines</b>, side by side. Includes the race-condition and deadlock versions, so you can watch it break.
       <br/><br/>
-      <img src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" />
-      <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" />
-      <a href="https://trieview.goncalvespedro.tech/"><img src="https://img.shields.io/badge/▶_Open-2563EB?style=flat-square" /></a>
+      <code>c</code> <code>go</code> <code>pthreads</code>
     </td>
     <td width="50%" valign="top">
       <h3>📡 <a href="https://github.com/jpedro-fsgs/esp32-monitoring-java">esp32-monitoring-java</a></h3>
-      ESP32 (PlatformIO) sensors publishing over <b>MQTT</b>, with a Java service bridging MQTT → WebSocket for real-time web dashboards.
+      ESP32 sensors publishing over MQTT and a Java service bridging MQTT → WebSocket. From hardware to a real-time dashboard, through the broker.
       <br/><br/>
-      <img src="https://img.shields.io/badge/ESP32-E7352C?style=flat-square&logo=espressif&logoColor=white" />
-      <img src="https://img.shields.io/badge/Java-ED8B00?style=flat-square&logo=openjdk&logoColor=white" />
-      <img src="https://img.shields.io/badge/MQTT-660066?style=flat-square&logo=mqtt&logoColor=white" />
+      <code>c++</code> <code>esp32</code> <code>mqtt</code> <code>java</code>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>💬 <a href="https://github.com/jpedro-fsgs/distributed-systems-chatroom">distributed-systems-chatroom</a></h3>
-      Chat room built to explore distributed-systems concepts, deployed on AWS.
+      <h3>🎓 <a href="https://github.com/jpedro-fsgs/matriz_curricular">UFG Curriculum Tracker</a></h3>
+      Interactive curriculum for UFG's IS and CS programs: locks courses behind their prerequisites and shows which ones hold up the rest of the degree.
       <br/><br/>
-      <img src="https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=000" />
-      <a href="https://d6fhcff4usgkp.cloudfront.net/"><img src="https://img.shields.io/badge/▶_Open-2563EB?style=flat-square" /></a>
+      <code>next.js</code> <code>react</code> <code>tailwind</code> · <a href="https://matrizcurricular.goncalvespedro.tech/"><b>open →</b></a>
     </td>
     <td width="50%" valign="top">
-      <h3>📐 <a href="https://github.com/jpedro-fsgs/geometry-engine">geometry-engine</a></h3>
-      A 2D geometry engine implemented twice, in procedural C and object-oriented Java, producing exactly the same results. Comes with a Python visualizer.
+      <h3>🧙‍♀️ <a href="https://github.com/jpedro-fsgs/morgana-project">Morgana, a Égide</a></h3>
+      2D base defense and wave survival: a mage protects her village from the creatures of the dark forest.
       <br/><br/>
-      <img src="https://img.shields.io/badge/C-A8B9CC?style=flat-square&logo=c&logoColor=000" />
-      <img src="https://img.shields.io/badge/Java-ED8B00?style=flat-square&logo=openjdk&logoColor=white" />
-      <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" />
+      <code>godot</code> <code>gdscript</code> · <a href="https://jpedro-fsgs.itch.io/morgana-a-egide"><b>play →</b></a>
     </td>
   </tr>
 </table>
 
 <details>
-<summary><b>🗂️ More things I've built</b></summary>
+<summary><b>more from the workbench →</b></summary>
 <br/>
 
-| Project | What it is | |
+| project | what it is | |
 |---|---|---|
-| [myouigym](https://github.com/jpedro-fsgs/myouigym) | Workout app | [open](https://myouigym.vercel.app) |
+| [threads-container-atividade](https://github.com/jpedro-fsgs/threads-container-atividade) | Readers-writers in Go with `RWMutex`, a TUI dashboard and Docker | |
+| [llm_sandbox](https://github.com/jpedro-fsgs/llm_sandbox) | Classification with Llama 3.2 running locally on Ollama | |
+| [ollama-chess](https://github.com/jpedro-fsgs/ollama-chess) | Chess with a local LLM commenting every move ♟️ | |
+| [SiCAServer](https://github.com/jpedro-fsgs/SiCAServer) | Client-server file transfer over raw TCP sockets | |
+| [esp32-epaper-dht-mqtt](https://github.com/jpedro-fsgs/esp32-epaper-dht-mqtt) | Temperature station with an e-paper display and MQTT | |
+| [geometry-engine](https://github.com/jpedro-fsgs/geometry-engine) | The same 2D engine in procedural C and OO Java, identical results | |
+| [Trie View](https://github.com/jpedro-fsgs/trie_view_backend) | A trie you can watch grow, on FastAPI | [open](https://trieview.goncalvespedro.tech/) |
+| [codice-florae](https://github.com/jpedro-fsgs/codice-florae) | PvE card game in the language of flowers 🌸 | [play](https://jpedro-fsgs.itch.io/codice-florae) |
+| [task-master-v2](https://github.com/jpedro-fsgs/task-master-v2) | To-do, alarm, timer and metronome in Next.js | [open](https://taskmaster.goncalvespedro.tech/) |
+| [Project Manager v2](https://github.com/jpedro-fsgs/Gerenciador-de-Projetos-v2-Backend) | Project management in Spring Boot | [open](https://gerenciadordeprojetos.goncalvespedro.tech/) |
 | [gerenciador-album-copa2026](https://github.com/jpedro-fsgs/gerenciador-album-copa2026) | 2026 World Cup sticker album tracker ⚽ | [open](https://gerenciador-album-copa2026.vercel.app) |
-| [task-master-v2](https://github.com/jpedro-fsgs/task-master-v2) | To-do, alarm, stopwatch, timer and metronome in Next.js | [open](https://taskmaster.goncalvespedro.tech/) |
-| [Project Manager v2](https://github.com/jpedro-fsgs/Gerenciador-de-Projetos-v2-Backend) | Project management with deadlines, in Spring Boot | [open](https://gerenciadordeprojetos.goncalvespedro.tech/) |
-| [goias-fomento-bot](https://github.com/jpedro-fsgs/goias-fomento-bot) | Bot/API deployed on Google Cloud Run | |
-| [ollama-chess](https://github.com/jpedro-fsgs/ollama-chess) | Chess where every move gets commented by an LLM ♟️ | |
-| [QuizzApp](https://github.com/jpedro-fsgs/QuizzApp-Backend) | Interactive quiz platform (Spring Boot + TypeScript) | |
-| [Taskboard](https://github.com/jpedro-fsgs/taskboard-fastify-backend) | Kanban board with auth, in Fastify + TypeScript | |
-| [esp32-epaper-dht-mqtt](https://github.com/jpedro-fsgs/esp32-epaper-dht-mqtt) | Temperature station with e-paper display and MQTT | |
-| [tabela-campeonatos](https://github.com/jpedro-fsgs/tabela-campeonatos) | Brasileirão, Premier League, La Liga and Bundesliga tables (2010–2024) | [open](https://jpedro-fsgs.github.io/tabela-campeonatos/) |
 | [design-patterns-starship-system](https://github.com/jpedro-fsgs/design-patterns-starship-system) | Design patterns applied to a starship 🚀 | |
-| [flutter-contact-manager](https://github.com/jpedro-fsgs/flutter-contact-manager) | Contact book with Flutter + SQLite | |
 
 </details>
 
----
-
-## 🧰 Toolbox
+<img src="assets/section-stack-en.svg" width="100%" alt="02 toolbox" />
 
 <p align="center">
-  <img src="https://skillicons.dev/icons?i=py,java,ts,js,go,c,cpp,cs,dart&perline=9" alt="Languages" /><br/>
-  <img src="https://skillicons.dev/icons?i=spring,fastapi,nodejs,react,nextjs,angular,tailwind,flutter&perline=9" alt="Frameworks" /><br/>
-  <img src="https://skillicons.dev/icons?i=postgres,mysql,redis,docker,linux,githubactions,aws,gcp,vercel&perline=9" alt="Infra" /><br/>
-  <img src="https://skillicons.dev/icons?i=godot,arduino,sklearn,opencv,git&perline=9" alt="Other" />
+  <img src="https://skillicons.dev/icons?i=linux,bash,docker,terraform,githubactions,aws,gcp,vercel&perline=8" alt="Infra and DevOps" /><br/>
+  <img src="https://skillicons.dev/icons?i=py,go,java,ts,c,cpp,cs,dart&perline=8" alt="Languages" /><br/>
+  <img src="https://skillicons.dev/icons?i=fastapi,spring,nodejs,react,nextjs,angular,postgres,redis&perline=8" alt="Frameworks and data" /><br/>
+  <img src="https://skillicons.dev/icons?i=arduino,godot,flutter,mysql,tailwind&perline=8" alt="Other" />
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/LangChain-1C3C3C?style=flat-square&logo=langchain&logoColor=white" />
-  <img src="https://img.shields.io/badge/Ollama-000000?style=flat-square&logo=ollama&logoColor=white" />
-  <img src="https://img.shields.io/badge/n8n-EA4B71?style=flat-square&logo=n8n&logoColor=white" />
-  <img src="https://img.shields.io/badge/MQTT-660066?style=flat-square&logo=mqtt&logoColor=white" />
-  <img src="https://img.shields.io/badge/ESP32-E7352C?style=flat-square&logo=espressif&logoColor=white" />
-  <img src="https://img.shields.io/badge/WebSockets-4B5563?style=flat-square" />
-  <img src="https://img.shields.io/badge/Oracle_DB-F80000?style=flat-square&logo=oracle&logoColor=white" />
+  <code>ollama</code> · <code>llamaindex</code> · <code>qdrant</code> · <code>consul</code> · <code>mqtt</code> · <code>websockets</code> · <code>pthreads</code> · <code>esp32</code> · <code>n8n</code>
 </p>
 
----
-
-## 📊 Activity
+<img src="assets/section-activity-en.svg" width="100%" alt="03 activity" />
 
 <p align="center">
-  <img height="165" src="https://github-readme-stats.vercel.app/api?username=jpedro-fsgs&show_icons=true&hide_border=true&include_all_commits=true&count_private=true&theme=transparent&title_color=2563EB&icon_color=2563EB&text_color=8b949e" alt="GitHub stats" />
-  <img height="165" src="https://github-readme-stats.vercel.app/api/top-langs/?username=jpedro-fsgs&layout=compact&hide_border=true&langs_count=8&theme=transparent&title_color=2563EB&text_color=8b949e" alt="Top languages" />
+  <img height="160" src="https://github-readme-stats.vercel.app/api?username=jpedro-fsgs&show_icons=true&include_all_commits=true&count_private=true&hide_border=true&border_radius=14&bg_color=0b0f14&title_color=ff7a3d&icon_color=5eead4&text_color=ece6da" alt="GitHub stats" />
+  <img height="160" src="https://github-readme-stats.vercel.app/api/top-langs/?username=jpedro-fsgs&layout=compact&langs_count=8&hide_border=true&border_radius=14&bg_color=0b0f14&title_color=ff7a3d&text_color=ece6da" alt="Top languages" />
 </p>
 
 <p align="center">
-  <img src="https://streak-stats.demolab.com?user=jpedro-fsgs&hide_border=true&background=00000000&ring=2563EB&fire=2563EB&currStreakLabel=2563EB&sideLabels=8b949e&dates=8b949e&currStreakNum=8b949e&sideNums=8b949e&stroke=30363d" alt="Contribution streak" />
+  <img src="https://streak-stats.demolab.com?user=jpedro-fsgs&hide_border=true&border_radius=14&background=0b0f14&ring=ff7a3d&fire=ff7a3d&currStreakLabel=ff7a3d&sideLabels=ece6da&dates=8a93a1&currStreakNum=ece6da&sideNums=ece6da&stroke=1f2a38" alt="Contribution streak" />
 </p>
 
 <picture>
@@ -174,24 +133,4 @@ now:
   <img alt="Snake eating the contribution graph" src="https://raw.githubusercontent.com/jpedro-fsgs/jpedro-fsgs/output/github-snake.svg" />
 </picture>
 
----
-
-## 🎬 Recently watched
-
-<sub>Straight from my <a href="https://letterboxd.com/MyouiYoo/">Letterboxd</a>, updated automatically.</sub>
-
-<!-- LETTERBOXD:START -->
-<a href="https://letterboxd.com/MyouiYoo/"><img src="https://img.shields.io/badge/See_my_diary_on_Letterboxd-202830?style=for-the-badge&logo=letterboxd&logoColor=00E054" alt="Letterboxd" /></a>
-<!-- LETTERBOXD:END -->
-
----
-
-<div align="center">
-
-**Open to technical discussions, collaboration and movie recommendations.** 🍿
-
-<img src="https://komarev.com/ghpvc/?username=jpedro-fsgs&style=flat-square&color=2563EB&label=profile+views" alt="Profile views" />
-
-</div>
-
-<img src="https://capsule-render.vercel.app/api?type=waving&height=110&color=0:2563eb,50:1e3a8a,100:0f172a&section=footer" width="100%" alt="" />
+<img src="assets/footer-en.svg" width="100%" alt="let's talk systems?" />
