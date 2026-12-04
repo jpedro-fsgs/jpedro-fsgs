@@ -181,7 +181,16 @@ agora:
 <sub>Direto do meu <a href="https://letterboxd.com/MyouiYoo/">Letterboxd</a>, atualizado automaticamente.</sub>
 
 <!-- LETTERBOXD:START -->
-<a href="https://letterboxd.com/MyouiYoo/"><img src="https://img.shields.io/badge/Ver_diário_no_Letterboxd-202830?style=for-the-badge&logo=letterboxd&logoColor=00E054" alt="Letterboxd" /></a>
+<table>
+  <tr>
+    <td align="center" valign="top"><a href="https://letterboxd.com/myouiyoo/film/la-la-land/2/"><img src="https://a.ltrbxd.com/resized/film-poster/2/4/0/3/4/4/240344-la-la-land-0-600-0-900-crop.jpg?v=053670ff84" width="110" alt="La La Land (2016)" title="La La Land (2016)" /><br/><sub>La La Land</sub></a><br/><sub>★★★★★ ♥</sub></td>
+    <td align="center" valign="top"><a href="https://letterboxd.com/myouiyoo/film/no-other-choice-2025/"><img src="https://a.ltrbxd.com/resized/film-poster/5/6/5/9/5/2/565952-no-other-choice-2025-0-600-0-900-crop.jpg?v=87ef42b9f5" width="110" alt="No Other Choice (2025)" title="No Other Choice (2025)" /><br/><sub>No Other Choice</sub></a><br/><sub>★★★★ ♥</sub></td>
+    <td align="center" valign="top"><a href="https://letterboxd.com/myouiyoo/film/project-hail-mary/3/"><img src="https://a.ltrbxd.com/resized/film-poster/6/1/1/2/8/8/611288-project-hail-mary-0-600-0-900-crop.jpg?v=ac31b6ec03" width="110" alt="Project Hail Mary (2026)" title="Project Hail Mary (2026)" /><br/><sub>Project Hail Mary</sub></a><br/><sub>★★★★½ ♥</sub></td>
+    <td align="center" valign="top"><a href="https://letterboxd.com/myouiyoo/film/teenage-sex-and-death-at-camp-miasma/1/"><img src="https://a.ltrbxd.com/resized/film-poster/1/1/2/3/8/6/7/1123867-teenage-sex-and-death-at-camp-miasma-0-600-0-900-crop.jpg?v=f6059120f8" width="110" alt="Teenage Sex and Death at Camp Miasma (2026)" title="Teenage Sex and Death at Camp Miasma (2026)" /><br/><sub>Teenage Sex and Death at Camp Miasma</sub></a><br/><sub>★★★½ ♥</sub></td>
+    <td align="center" valign="top"><a href="https://letterboxd.com/myouiyoo/film/secretary/"><img src="https://a.ltrbxd.com/resized/sm/upload/14/7l/a1/b6/dZaTYgy6sc6Z8ylaKdXw8yq5sRv-0-600-0-900-crop.jpg?v=59a0235b75" width="110" alt="Secretary (2002)" title="Secretary (2002)" /><br/><sub>Secretary</sub></a><br/><sub>★★★ ♥</sub></td>
+    <td align="center" valign="top"><a href="https://letterboxd.com/myouiyoo/film/obsession-2025/"><img src="https://a.ltrbxd.com/resized/film-poster/1/2/3/4/4/7/2/1234472-obsession-2025-2-0-600-0-900-crop.jpg?v=cff6fc00b6" width="110" alt="Obsession (2025)" title="Obsession (2025)" /><br/><sub>Obsession</sub></a><br/><sub>★★★★½ ♥</sub></td>
+  </tr>
+</table>
 <!-- LETTERBOXD:END -->
 
 ---
