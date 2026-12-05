@@ -1,9 +1,9 @@
-"""Generate the blueprint-style SVG sheets used by the profile READMEs.
+"""Generate the terminal-style SVG panels used by the profile READMEs.
 
 GitHub strips <style> and web fonts from Markdown, but SVGs loaded through <img> keep
-their CSS/SMIL animations and @font-face rules with data: URIs. Every sheet embeds a
-subset of the fonts it uses: Archivo (variable, pinned to a few width/weight instances)
-and IBM Plex Mono, both under the SIL OFL. Icons come from assets/icons (see LICENSES.md).
+their CSS/SMIL animations and @font-face rules with data: URIs. Every panel embeds a
+subset of the fonts it uses: JetBrains Mono and Archivo (both variable, pinned to a
+few instances, SIL OFL). Icons come from assets/icons (see LICENSES.md).
 
 Usage: python scripts/build_assets.py   (needs: pip install fonttools brotli)
 """
@@ -12,7 +12,9 @@ from __future__ import annotations
 import base64
 import html
 import io
+import math
 import pathlib
+import random
 import re
 from collections import defaultdict
 
@@ -25,22 +27,23 @@ OUT = ROOT / "assets"
 ICONS = OUT / "icons"
 W = 1200
 
+MONO = "jetbrains-mono-latin-wght-normal.woff2"
 ARCHIVO = "archivo-latin-wdth-normal.woff2"
-# key: (css family, file, axis pins)
-FONTS = {
-    "display": ("Archivo Expanded", ARCHIVO, {"wdth": 125, "wght": 700}),
+FONTS = {  # key: (css family, file, axis pins)
+    "mono": ("JB Mono", MONO, {"wght": 400}),
+    "mono-b": ("JB Mono Bold", MONO, {"wght": 700}),
+    "mono-x": ("JB Mono Extra", MONO, {"wght": 800}),
     "body": ("Archivo Text", ARCHIVO, {"wdth": 100, "wght": 400}),
-    "strong": ("Archivo Semibold", ARCHIVO, {"wdth": 100, "wght": 600}),
-    "cond": ("Archivo Condensed", ARCHIVO, {"wdth": 72, "wght": 500}),
-    "mono": ("Plex Mono", "ibm-plex-mono-latin-400-normal.woff2", None),
-    "mono-m": ("Plex Mono Medium", "ibm-plex-mono-latin-500-normal.woff2", None),
 }
+MONO_ADV = 0.6
 
-# palette: cyanotype sheet, paper linework, cable-tag yellow
-PRUSSIAN, DEEP = "#12304d", "#0d2540"
-GRID = "#8fb3d9"
-PAPER, SOFT, DIM = "#eef2f0", "#b8c7d6", "#7f9bb8"
-YELLOW, RED = "#f2c230", "#e5533d"
+# palette: amber-phosphor terminal on a deep night background, cyan for data
+BG, PANEL, BAR = "#07090d", "#0c1118", "#10161f"
+LINE, DOTS = "#1d2a39", "#152030"
+TEXT, SOFT, DIM = "#dbe2ea", "#9aa7b6", "#5f6e80"
+AMBER, CYAN, RED = "#ffb000", "#5ad1ff", "#ff5f56"
+# names kept for scripts that import them
+PAPER, YELLOW = TEXT, AMBER
 
 
 # ------------------------------------------------------------------ fonts ---
@@ -51,9 +54,7 @@ def _font(key: str) -> TTFont:
     if key not in _CACHE:
         _, file, axes = FONTS[key]
         f = TTFont(ROOT / "assets" / "fonts" / file)
-        if axes:
-            f = instancer.instantiateVariableFont(f, axes)
-        _CACHE[key] = f
+        _CACHE[key] = instancer.instantiateVariableFont(f, axes) if axes else f
     return _CACHE[key]
 
 
@@ -77,13 +78,12 @@ def wrap(key: str, s: str, size: float, width: float) -> list[str]:
 
 def subset_font(key: str, chars: set[str]) -> str:
     buf = io.BytesIO()
-    f = TTFont()
     _font(key).save(buf)
     buf.seek(0)
     f = TTFont(buf)
     opts = subset.Options()
     opts.flavor = "woff2"
-    opts.layout_features = ["kern", "liga", "calt"]
+    opts.layout_features = ["kern"]
     sub = subset.Subsetter(opts)
     sub.populate(text="".join(chars) + " ")
     sub.subset(f)
@@ -111,6 +111,12 @@ class Svg:
         return (f'<text x="{x:.1f}" y="{y:.1f}" font-family="{FONTS[font][0]}" font-size="{size}" '
                 f'fill="{fill}" {extra}>{html.escape(s)}</text>')
 
+    def runs(self, parts: list[tuple[str, str, str]], x: float, y: float, size: float) -> None:
+        """A line of (font, text, colour) runs laid out left to right."""
+        for font, s, color in parts:
+            self.add(self.text(font, s, x, y, size, color, 'xml:space="preserve"'))
+            x += measure(font, s, size)
+
     def render(self, title: str) -> str:
         faces = [f"@font-face{{font-family:'{FONTS[k][0]}';src:url(data:font/woff2;base64,"
                  f"{subset_font(k, c)}) format('woff2');}}" for k, c in self.chars.items()]
@@ -120,68 +126,147 @@ class Svg:
                 + "".join(self.parts) + "</svg>\n")
 
 
-def sheet(svg: Svg, rx: int = 10) -> None:
-    """Cyanotype paper with a minor/major drafting grid and a drawing border."""
-    w, h = svg.w, svg.h
-    svg.add(f'<defs><pattern id="g1" width="12" height="12" patternUnits="userSpaceOnUse">'
-            f'<path d="M12 0H0V12" fill="none" stroke="{GRID}" stroke-opacity=".07"/></pattern>'
-            f'<pattern id="g2" width="60" height="60" patternUnits="userSpaceOnUse">'
-            f'<path d="M60 0H0V60" fill="none" stroke="{GRID}" stroke-opacity=".16"/></pattern></defs>'
-            f'<rect width="{w}" height="{h}" rx="{rx}" fill="{PRUSSIAN}"/>'
-            f'<rect width="{w}" height="{h}" rx="{rx}" fill="url(#g1)"/>'
-            f'<rect width="{w}" height="{h}" rx="{rx}" fill="url(#g2)"/>'
-            f'<rect x="10" y="10" width="{w - 20}" height="{h - 20}" fill="none" stroke="{PAPER}" stroke-opacity=".55"/>')
+def sheet(svg: Svg, rx: int = 12) -> None:
+    """Night background with a faint dot matrix."""
+    svg.add(f'<defs><pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">'
+            f'<circle cx="1" cy="1" r="1" fill="{DOTS}"/></pattern>'
+            f'<clipPath id="win"><rect width="{svg.w}" height="{svg.h}" rx="{rx}"/></clipPath></defs>'
+            f'<rect width="{svg.w}" height="{svg.h}" rx="{rx}" fill="{BG}"/>'
+            f'<rect width="{svg.w}" height="{svg.h}" rx="{rx}" fill="url(#dots)"/>')
 
 
-def dim_line(svg: Svg, x1: float, x2: float, y: float, label: str) -> None:
-    """Engineering dimension: extension ticks, arrowheads and a centred label."""
-    tw = measure("cond", label, 14) + 16
-    mid = (x1 + x2) / 2
-    a = 7
-    svg.add(f'<g stroke="{SOFT}" stroke-width="1" fill="none">'
-            f'<path d="M{x1} {y - 9}V{y + 9}M{x2} {y - 9}V{y + 9}"/>'
-            f'<path d="M{x1} {y}H{mid - tw / 2}M{mid + tw / 2} {y}H{x2}"/></g>'
-            f'<path d="M{x1} {y}l{a} -3v6zM{x2} {y}l-{a} -3v6z" fill="{SOFT}"/>')
-    svg.add(svg.text("cond", label, mid, y + 5, 14, SOFT, 'text-anchor="middle"'))
+def frame(svg: Svg, rx: int = 12) -> None:
+    svg.add(f'<rect x=".5" y=".5" width="{svg.w - 1}" height="{svg.h - 1}" rx="{rx}" fill="none" stroke="{LINE}"/>')
 
 
-def title_block(svg: Svg, x: float, y: float, cells: list[tuple[str, str, float, str]], h: float = 64) -> None:
-    """A drawing title block: boxed cells with a small caption over each value.
-    cells: (caption, value, width, value_font)"""
-    total = sum(c[2] for c in cells)
-    svg.add(f'<rect x="{x}" y="{y}" width="{total}" height="{h}" fill="{DEEP}" stroke="{PAPER}" stroke-opacity=".7"/>')
-    cx = x
-    for i, (cap, val, w, font) in enumerate(cells):
-        if i:
-            svg.add(f'<line x1="{cx}" y1="{y}" x2="{cx}" y2="{y + h}" stroke="{PAPER}" stroke-opacity=".45"/>')
-        svg.add(svg.text("cond", cap, cx + 12, y + 20, 13, DIM))
-        size = 26 if font == "display" else 17
-        svg.add(svg.text(font, val, cx + 12, y + h - 15, size, PAPER))
-        cx += w
+def titlebar(svg: Svg, path: str) -> None:
+    svg.add(f'<path d="M0 12a12 12 0 0 1 12-12h{svg.w - 24}a12 12 0 0 1 12 12v30H0z" fill="{BAR}"/>'
+            f'<line x1="0" y1="42" x2="{svg.w}" y2="42" stroke="{LINE}"/>')
+    svg.add(svg.text("mono", path, 24, 27, 14, DIM))
+    svg.add(svg.text("mono", "zsh", svg.w - 24, 27, 14, DIM, 'text-anchor="end"'))
+
+
+def tmux(svg: Svg, lang: str, current: int | None, right: str | None = None) -> None:
+    """tmux status line: session name, window list with the current one lit."""
+    y0 = svg.h - 36
+    svg.add(f'<path d="M0 {y0}H{svg.w}v24a12 12 0 0 1 -12 12H12a12 12 0 0 1 -12 -12z" fill="{BAR}"/>'
+            f'<line x1="0" y1="{y0}" x2="{svg.w}" y2="{y0}" stroke="{LINE}"/>')
+    x, base = 20, y0 + 23
+    svg.add(f'<rect x="{x - 6}" y="{y0 + 7}" width="{measure("mono-b", "[jp]", 14) + 12:.1f}" height="22" fill="{AMBER}"/>')
+    svg.add(svg.text("mono-b", "[jp]", x, base, 14, BG))
+    x += measure("mono-b", "[jp]", 14) + 22
+    for i, name in enumerate(COPY[lang]["windows"]):
+        label = f"{i}:{name}" + ("*" if i == current else "")
+        w = measure("mono", label, 14)
+        if i == current:
+            svg.add(f'<rect x="{x - 6}" y="{y0 + 7}" width="{w + 12:.1f}" height="22" fill="{LINE}"/>')
+        svg.add(svg.text("mono-b" if i == current else "mono", label, x, base, 14, AMBER if i == current else DIM))
+        x += w + 18
+    svg.add(svg.text("mono", right or COPY[lang]["tmux_right"], svg.w - 20, base, 14, DIM, 'text-anchor="end"'))
+
+
+def prompt(svg: Svg, cmd: str, x: float, y: float, size: float = 16) -> None:
+    svg.runs([("mono", "jp@goiania", CYAN), ("mono", ":~$ ", DIM), ("mono", cmd, TEXT)], x, y, size)
+
+
+def comment(svg: Svg, s: str, x: float, y: float, size: float = 15) -> None:
+    svg.add(svg.text("mono", f"# {s}", x, y, size, DIM))
 
 
 def icon(path: pathlib.Path, x: float, y: float, size: float, color: str, stroke: bool) -> str:
     """Inline a 24x24 icon (Lucide = stroked, Simple Icons = filled)."""
     raw = path.read_text()
+    raw = re.sub(r"<(path|circle|rect|line|polyline)([^>]*?)\s*>\s*</\1>", r"<\1\2/>", raw)
     inner = "".join(re.findall(r"<path[^>]*/>|<circle[^>]*/>|<rect[^>]*/>|<line[^>]*/>|<polyline[^>]*/>", raw))
     inner = re.sub(r"\s+", " ", inner)
-    k = size / 24
-    if stroke:
-        style = f'fill="none" stroke="{color}" stroke-width="{1.7 / k * k:.2f}" stroke-linecap="round" stroke-linejoin="round"'
-    else:
-        style = f'fill="{color}"'
+    vb = re.search(r'viewBox="[\d.\s-]*?([\d.]+)\s+[\d.]+"', raw)
+    k = size / (float(vb.group(1)) if vb else 24)
+    inner = re.sub(r'\sfill="[^"]*"', "", inner)
+    style = (f'fill="none" stroke="{color}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"'
+             if stroke else f'fill="{color}"' + (' fill-rule="evenodd"' if 'fill-rule="evenodd"' in raw else ""))
     return f'<g transform="translate({x:.1f} {y:.1f}) scale({k:.3f})" {style}>{inner}</g>'
 
 
-def flow(path_d: str, dur: float, begin: float, color: str = YELLOW) -> str:
+def flow(path_d: str, dur: float, begin: float, color: str = AMBER) -> str:
     return (f'<circle r="3" fill="{color}"><animateMotion path="{path_d}" dur="{dur}s" begin="{begin}s" '
             f'repeatCount="indefinite"/></circle>')
+
+
+# ------------------------------------------------------- animated backdrop ---
+def particles(svg: Svg, n: int, box: tuple[float, float, float, float], seed: int, rise: float = 110) -> None:
+    """Motes drifting upward and fading, already mid-flight when the image loads."""
+    rnd = random.Random(seed)
+    x0, y0, x1, y1 = box
+    out = []
+    for _ in range(n):
+        x, y = rnd.uniform(x0, x1), rnd.uniform(y0, y1)
+        dur = rnd.uniform(7, 15)
+        r = rnd.choice([.8, 1.1, 1.4, 1.8])
+        color = rnd.choice([CYAN, CYAN, AMBER, SOFT])
+        peak = rnd.uniform(.35, .85)
+        out.append(f'<circle cx="{x:.1f}" r="{r}" fill="{color}" opacity="0">'
+                   f'<animate attributeName="cy" values="{y:.1f};{y - rise:.1f}" dur="{dur:.1f}s" begin="-{rnd.uniform(0, dur):.1f}s" repeatCount="indefinite"/>'
+                   f'<animate attributeName="opacity" values="0;{peak:.2f};0" dur="{dur:.1f}s" begin="-{rnd.uniform(0, dur):.1f}s" repeatCount="indefinite"/></circle>')
+    svg.add("".join(out))
+
+
+def waves(svg: Svg, specs: list[tuple[float, float, float, float, str, float]]) -> None:
+    """Oscilloscope traces: (y, amplitude, wavelength, seconds per wavelength, colour, opacity).
+    Each path spans an extra wavelength and slides by exactly one, so the loop is seamless."""
+    out = []
+    for y, amp, lam, sec, color, op in specs:
+        pts = []
+        x = -lam
+        while x <= svg.w + lam:
+            ph = 2 * math.pi * x / lam
+            pts.append(f"{x:.1f},{y + amp * math.sin(ph) + amp * .35 * math.sin(3 * ph):.1f}")
+            x += 6
+        out.append(f'<g clip-path="url(#win)"><polyline points="{" ".join(pts)}" fill="none" stroke="{color}" '
+                   f'stroke-opacity="{op}" stroke-width="1.4"><animateTransform attributeName="transform" type="translate" '
+                   f'values="0 0;{lam:.1f} 0" dur="{sec}s" repeatCount="indefinite"/></polyline></g>')
+    svg.add("".join(out))
+
+
+def icosahedron(svg: Svg, cx: float, cy: float, r: float, seconds: float = 26, steps: int = 90) -> None:
+    """A wireframe icosahedron tumbling about a tilted axis (SMIL keyframes per edge)."""
+    p = (1 + 5 ** .5) / 2
+    verts = [(-1, p, 0), (1, p, 0), (-1, -p, 0), (1, -p, 0), (0, -1, p), (0, 1, p), (0, -1, -p), (0, 1, -p),
+             (p, 0, -1), (p, 0, 1), (-p, 0, -1), (-p, 0, 1)]
+    norm = math.sqrt(1 + p * p)
+    verts = [(x / norm, y / norm, z / norm) for x, y, z in verts]
+    edges = [(i, j) for i in range(12) for j in range(i + 1, 12)
+             if abs(math.dist(verts[i], verts[j]) - 2 / norm) < 1e-6]
+
+    def project(v, t):
+        a, b = 2 * math.pi * t, .45
+        x, y, z = v
+        x, z = x * math.cos(a) + z * math.sin(a), -x * math.sin(a) + z * math.cos(a)  # spin
+        y, z = y * math.cos(b) - z * math.sin(b), y * math.sin(b) + z * math.cos(b)  # tilt
+        x2, y2 = x * math.cos(.3) - y * math.sin(.3), x * math.sin(.3) + y * math.cos(.3)
+        persp = 1 / (1 - .22 * z)
+        return cx + r * x2 * persp, cy + r * y2 * persp, z
+
+    frames = [[project(v, k / steps) for v in verts] for k in range(steps + 1)]
+    vals = lambda seq: ";".join(f"{s:.1f}" for s in seq)  # noqa: E731
+    out = [f'<g stroke="{AMBER}" stroke-width="1.3" stroke-linecap="round">']
+    for i, j in edges:
+        attrs = "".join(
+            f'<animate attributeName="{a}" values="{vals(f[idx][k] for f in frames)}" dur="{seconds}s" repeatCount="indefinite"/>'
+            for a, idx, k in (("x1", i, 0), ("y1", i, 1), ("x2", j, 0), ("y2", j, 1)))
+        depth = ";".join(f"{.25 + .6 * (1 + (f[i][2] + f[j][2]) / 2) / 2:.2f}" for f in frames)
+        out.append(f'<line>{attrs}<animate attributeName="stroke-opacity" values="{depth}" dur="{seconds}s" repeatCount="indefinite"/></line>')
+    out.append("</g>")
+    for i in range(12):
+        out.append(f'<circle r="2.6" fill="{CYAN}">'
+                   f'<animate attributeName="cx" values="{vals(f[i][0] for f in frames)}" dur="{seconds}s" repeatCount="indefinite"/>'
+                   f'<animate attributeName="cy" values="{vals(f[i][1] for f in frames)}" dur="{seconds}s" repeatCount="indefinite"/></circle>')
+    svg.add("".join(out))
 
 
 # ----------------------------------------------------------------- header ---
 def typing(svg: Svg, phrases: list[str], x: float, y: float, size: float, slot: float, uid: str) -> None:
     """Type / hold / erase each phrase in turn, char by char, with a block cursor."""
-    adv = size * 0.6
+    adv = size * MONO_ADV
     total = slot * len(phrases)
     out, cur = [], [(0.0, x)]
     for i, p in enumerate(phrases):
@@ -195,10 +280,10 @@ def typing(svg: Svg, phrases: list[str], x: float, y: float, size: float, slot: 
                    f'<animate attributeName="width" values="{";".join(f"{c * adv:.1f}" for _, c in keys)}" '
                    f'keyTimes="{";".join(f"{t:.4f}" for t, _ in keys)}" calcMode="discrete" dur="{total}s" '
                    f'repeatCount="indefinite"/></rect></clipPath>')
-        out.append(f'<g clip-path="url(#{uid}{i})">{svg.text("mono", p, x, y, size, PAPER)}</g>')
+        out.append(f'<g clip-path="url(#{uid}{i})">{svg.text("mono", p, x, y, size, TEXT)}</g>')
         cur += [(t, x + c * adv) for t, c in keys if s <= t <= s + L]
     pairs = dedupe(sorted(cur) + [(1.0, x)])
-    out.append(f'<rect y="{y - size * .82}" width="{adv:.1f}" height="{size * 1.05:.1f}" fill="{YELLOW}">'
+    out.append(f'<rect y="{y - size * .82}" width="{adv:.1f}" height="{size * 1.05:.1f}" fill="{AMBER}">'
                f'<animate attributeName="x" values="{";".join(f"{v:.1f}" for _, v in pairs)}" '
                f'keyTimes="{";".join(f"{t:.4f}" for t, _ in pairs)}" calcMode="discrete" dur="{total}s" repeatCount="indefinite"/>'
                f'<animate attributeName="opacity" values="1;1;0;0" keyTimes="0;.5;.5;1" dur="1s" repeatCount="indefinite"/></rect>')
@@ -215,71 +300,42 @@ def dedupe(keys):
     return out
 
 
+def glitch_name(svg: Svg, lines: list[str], x: float, ys: list[float], size: float) -> None:
+    """The one orchestrated moment: every few seconds the name tears into cyan/amber ghosts."""
+    shake = "0 0;0 0;-3 1;4 -1;0 0;0 0"
+    kt = "0;.9;.92;.95;.97;1"
+    for color, dx in ((CYAN, -3), (AMBER, 3)):
+        g = "".join(svg.text("mono-x", s, x + dx, y, size, color, 'letter-spacing="-2"') for s, y in zip(lines, ys))
+        svg.add(f'<g opacity="0">{g}<animate attributeName="opacity" values="0;0;.75;.55;0;0" keyTimes="{kt}" dur="7s" repeatCount="indefinite"/>'
+                f'<animateTransform attributeName="transform" type="translate" values="{shake}" keyTimes="{kt}" dur="7s" repeatCount="indefinite"/></g>')
+    main = "".join(svg.text("mono-x", s, x, y, size, TEXT, 'letter-spacing="-2"') for s, y in zip(lines, ys))
+    svg.add(f'<g>{main}</g>')
+
+
 def header(lang: str) -> str:
     c = COPY[lang]
-    svg = Svg(W, 440)
-    sheet(svg, 12)
-    svg.add(svg.text("display", "João Pedro", 56, 128, 66, PAPER, 'letter-spacing="-1"'))
-    svg.add(svg.text("display", "Gonçalves", 56, 200, 66, PAPER, 'letter-spacing="-1"'))
+    svg = Svg(W, 450)
+    sheet(svg)
+    waves(svg, [(318, 22, 340, 9, CYAN, .34), (338, 14, 230, 6, AMBER, .4), (360, 30, 520, 14, CYAN, .18)])
+    particles(svg, 70, (20, 60, 1180, 420), 5)
+    icosahedron(svg, 960, 190, 128)
+    # keep the text side legible over the backdrop
+    svg.add(f'<defs><linearGradient id="veil" x1="0" x2="1"><stop offset=".3" stop-color="{BG}" stop-opacity=".85"/>'
+            f'<stop offset=".62" stop-color="{BG}" stop-opacity="0"/></linearGradient></defs>'
+            f'<rect width="{W}" height="450" rx="12" fill="url(#veil)"/>')
+    prompt(svg, "whoami", 56, 72)
+    glitch_name(svg, ["João Pedro", "Gonçalves"], 52, [150, 226], 72)
     for k, line in enumerate(c["role"]):
-        svg.add(svg.text("body", line, 58, 248 + k * 28, 20, SOFT))
-    svg.add(svg.text("mono", "$", 58, 342, 18, YELLOW))
-    typing(svg, c["typing"], 80, 342, 18, 4.6, "t")
-
-    # topology drawn as a schematic: labelled boxes, orthogonal wiring, packets
-    bw, bh = 118, 36
-    nodes = c["topology"]
-    pos = {k: (x, y) for k, (x, y, _) in nodes.items()}
-
-    def port(k, side):
-        x, y = pos[k]
-        return {"l": (x - bw / 2, y), "r": (x + bw / 2, y), "t": (x, y - bh / 2), "b": (x, y + bh / 2)}[side]
-
-    wires = [  # (from, side, to, side, via)
-        ("client", "r", "gateway", "l", None),
-        ("gateway", "r", "agent", "l", None),
-        ("agent", "r", "llm", "l", None),
-        ("gateway", "b", "queue", "t", None),
-        ("agent", "b", "tools", "t", None),
-        ("tools", "r", "vectors", "l", None),
-        ("llm", "b", "vectors", "t", None),
-        ("sensors", "r", "queue", "l", None),
-        ("queue", "b", "cluster", "l", "corner"),
-        ("tools", "b", "cluster", "t", None),
-    ]
-    paths = []
-    for a, sa, b, sb, via in wires:
-        (x1, y1), (x2, y2) = port(a, sa), port(b, sb)
-        if via == "corner":
-            d = f"M{x1:.0f} {y1:.0f}V{y2:.0f}H{x2:.0f}"
-        elif x1 == x2 or y1 == y2:
-            d = f"M{x1:.0f} {y1:.0f}L{x2:.0f} {y2:.0f}"
-        else:
-            d = f"M{x1:.0f} {y1:.0f}V{(y1 + y2) / 2:.0f}H{x2:.0f}V{y2:.0f}"
-        paths.append(d)
-    svg.add("".join(f'<path d="{d}" fill="none" stroke="{SOFT}" stroke-width="1.3"/>' for d in paths))
-    for k, (x, y) in pos.items():
-        hot = k == "llm"
-        svg.add(f'<rect x="{x - bw / 2}" y="{y - bh / 2}" width="{bw}" height="{bh}" fill="{DEEP}" '
-                f'stroke="{YELLOW if hot else PAPER}" stroke-opacity="{1 if hot else .8}"/>')
-        svg.add(svg.text("strong", nodes[k][2], x, y + 5.5, 15, YELLOW if hot else PAPER, 'text-anchor="middle"'))
-    timing = [(2.2, 0), (2.2, .7), (2.2, 1.4), (2.6, .3), (2.4, 1.1), (2.4, 1.9), (2.6, .5), (2.8, 1.6), (3.0, .9), (2.6, 2.3)]
-    svg.add("".join(flow(d, dur, b) for d, (dur, b) in zip(paths, timing)))
-    xs = [x for x, _ in pos.values()]
-    dim_line(svg, min(xs) - bw / 2, max(xs) + bw / 2, 52, c["dim"])
-
-    title_block(svg, W - 10 - 560, 440 - 10 - 64, [
-        (c["tb"][0], "jp-fsgs", 140, "strong"),
-        (c["tb"][1], "Goiânia, GO", 160, "strong"),
-        (c["tb"][2], "1:1", 90, "strong"),
-        (c["tb"][3], c["sheet"].format(1), 170, "strong"),
-    ])
+        svg.add(svg.text("body", line, 58, 276 + k * 27, 19, SOFT))
+    svg.add(svg.text("mono", "$", 58, 368, 18, AMBER))
+    typing(svg, c["typing"], 80, 368, 18, 4.6, "t")
+    tmux(svg, lang, 0)
+    frame(svg)
     return svg.render("João Pedro Gonçalves")
 
 
 # ----------------------------------------------------------------- status ---
 def sparkline(svg: Svg, x: float, y: float, w: float, h: float, seed: int, color: str, uid: str) -> None:
-    import random
     rnd = random.Random(seed)
     step, n = 6, int(w / 6) + 1
     v, vals = .5, []
@@ -299,99 +355,90 @@ def sparkline(svg: Svg, x: float, y: float, w: float, h: float, seed: int, color
 def status(lang: str) -> str:
     c = COPY[lang]
     rows = c["units"]
-    top, rh = 108, 50
-    h = top + rh * len(rows) + 90
+    top, rh = 126, 48
+    h = top + rh * len(rows) + 70
     svg = Svg(W, h)
     sheet(svg)
-    svg.add(svg.text("mono", "jp@goiania:~$ ", 40, 58, 17, YELLOW) + svg.text("mono", "status --now", 40 + 14 * 17 * .6, 58, 17, PAPER))
-    svg.add(f'<circle cx="{W - 128}" cy="52" r="5" fill="{RED}"><animate attributeName="opacity" values="1;.25;1" dur="1.6s" repeatCount="indefinite"/></circle>')
-    svg.add(svg.text("strong", c["live"], W - 114, 58, 16, PAPER))
-    svg.add(f'<line x1="10" y1="80" x2="{W - 10}" y2="80" stroke="{PAPER}" stroke-opacity=".45"/>')
+    titlebar(svg, "~/status")
+    prompt(svg, "status --now", 40, 86)
+    svg.add(f'<circle cx="{W - 96}" cy="80" r="5" fill="{RED}"><animate attributeName="opacity" values="1;.2;1" dur="1.4s" repeatCount="indefinite"/></circle>')
+    svg.add(svg.text("mono-b", "rec", W - 84, 86, 15, RED))
     for i, (unit, state, desc) in enumerate(rows):
-        y = top + rh * i + 24
+        y = top + rh * i + 18
         active = state == "on"
-        color = YELLOW if active else GRID
-        if i:
-            svg.add(f'<line x1="40" y1="{y - 30}" x2="{W - 40}" y2="{y - 30}" stroke="{GRID}" stroke-opacity=".18"/>')
-        svg.add(f'<rect x="40" y="{y - 12}" width="10" height="10" fill="{color if active else "none"}" stroke="{color}"/>')
-        svg.add(svg.text("mono-m", unit, 66, y, 17, PAPER))
-        svg.add(svg.text("cond", c["states"][state], 206, y, 16, color))
-        svg.add(svg.text("body", desc, 310, y, 18, SOFT))
-        sparkline(svg, 950, y - 24, 206, 28, 40 + i * 7, color, f"s{i}")
-    fy = h - 44
-    svg.add(f'<line x1="10" y1="{fy - 36}" x2="{W - 10}" y2="{fy - 36}" stroke="{PAPER}" stroke-opacity=".45"/>')
-    svg.add(svg.text("body", c["status_foot"], 40, fy, 15, DIM))
-    svg.add(svg.text("cond", c["sheet"].format(2), W - 40, fy, 15, DIM, 'text-anchor="end"'))
+        color = AMBER if active else CYAN
+        mark = "●" if active else "○"
+        svg.add(svg.text("mono", mark, 40, y, 16, color))
+        svg.add(svg.text("mono-b", unit, 66, y, 16, TEXT))
+        svg.add(svg.text("mono", c["states"][state], 206, y, 15, color))
+        svg.add(svg.text("body", desc, 320, y, 18, SOFT))
+        sparkline(svg, 950, y - 22, 206, 26, 40 + i * 7, color, f"s{i}")
+    tmux(svg, lang, 1, c["status_foot"])
+    frame(svg)
     return svg.render(c["status_title"])
 
 
-# --------------------------------------------------------- projects sheet ---
-def projects_banner(lang: str) -> str:
-    """Architecture matrix: one column per project, one row per layer, wired top-down."""
+# --------------------------------------------------------------- projects ---
+def projects_matrix(lang: str) -> str:
+    """One column per project, one row per layer, wired top-down with live packets."""
     c = COPY[lang]
     projects, layers = c["projects"], c["layers"]
-    left, top, colw, rowh = 196, 196, 160, 74
-    h = top + rowh * len(layers) + 104
+    left, top, colw, rowh = 184, 172, 163, 66
+    h = top + rowh * len(layers) + 66
     svg = Svg(W, h)
     sheet(svg)
-    svg.add(svg.text("display", c["proj_title"], 40, 72, 34, PAPER))
-    svg.add(svg.text("body", c["proj_sub"], 40, 104, 17, SOFT))
+    titlebar(svg, c["proj_path"])
+    prompt(svg, c["proj_cmd"], 40, 86)
     for r, name in enumerate(layers):
         y = top + r * rowh
-        svg.add(svg.text("cond", name, 40, y + 42, 16, DIM))
-        svg.add(f'<line x1="40" y1="{y + rowh}" x2="{W - 40}" y2="{y + rowh}" stroke="{GRID}" stroke-opacity=".18"/>')
+        svg.add(svg.text("mono", name, 40, y + 38, 14, DIM))
+        if r:
+            svg.add(f'<line x1="40" y1="{y}" x2="{W - 40}" y2="{y}" stroke="{LINE}" stroke-dasharray="2 5"/>')
     for i, p in enumerate(projects):
         cx = left + i * colw + colw / 2
-        # cable tag with the project number, matching the cards below
-        svg.add(f'<path d="M{cx - 16} {top - 30}h32v18l-16 8l-16 -8z" fill="{YELLOW}"/>')
-        svg.add(svg.text("strong", str(i + 1), cx, top - 15, 15, PRUSSIAN, 'text-anchor="middle"'))
-        svg.add(svg.text("strong", p["short"], cx, top - 40, 15, PAPER, 'text-anchor="middle"'))
-        cells = p["stack"]
+        svg.add(svg.text("mono-b", f"[{i + 1}]", cx, top - 40, 15, AMBER, 'text-anchor="middle"'))
+        svg.add(svg.text("mono-b", p["short"], cx, top - 16, 14, TEXT, 'text-anchor="middle"'))
         ys = []
-        for r, label in enumerate(cells):
+        bw = colw - 16
+        for r, label in enumerate(p["stack"]):
             y = top + r * rowh + rowh / 2
-            bw = colw - 22
             if label:
                 ys.append(y)
-                svg.add(f'<rect x="{cx - bw / 2}" y="{y - 17}" width="{bw}" height="34" fill="{DEEP}" stroke="{PAPER}" stroke-opacity=".75"/>')
-                size = 15
-                while measure("cond", label, size) > bw - 12:
+                svg.add(f'<rect x="{cx - bw / 2}" y="{y - 16}" width="{bw}" height="32" rx="4" fill="{PANEL}" stroke="{LINE}"/>')
+                size = 13
+                while measure("mono", label, size) > bw - 12:
                     size -= .5
-                svg.add(svg.text("cond", label, cx, y + 5, size, PAPER, 'text-anchor="middle"'))
+                svg.add(svg.text("mono", label, cx, y + 4.5, size, TEXT, 'text-anchor="middle"'))
             else:
-                svg.add(f'<rect x="{cx - bw / 2}" y="{y - 17}" width="{bw}" height="34" fill="none" stroke="{GRID}" stroke-opacity=".35" stroke-dasharray="3 4"/>')
+                svg.add(svg.text("mono", "-", cx, y + 4.5, 13, DIM, 'text-anchor="middle"'))
         for a, b in zip(ys, ys[1:]):
-            svg.add(f'<line x1="{cx}" y1="{a + 17}" x2="{cx}" y2="{b - 17}" stroke="{SOFT}" stroke-width="1.3"/>')
+            svg.add(f'<line x1="{cx}" y1="{a + 16}" x2="{cx}" y2="{b - 16}" stroke="{LINE}" stroke-width="1.5"/>')
         if len(ys) > 1:
-            d = f"M{cx} {ys[0] + 17}V{ys[-1] - 17}"
-            svg.add(flow(d, 1.4 + .25 * len(ys), i * .45))
-    fy = h - 34
-    dim_line(svg, left, left + colw * len(projects), fy - 34, c["proj_dim"])
-    svg.add(svg.text("cond", c["sheet"].format(3), W - 40, fy + 4, 15, DIM, 'text-anchor="end"'))
+            svg.add(flow(f"M{cx} {ys[0] + 16}V{ys[-1] - 16}", 1.4 + .25 * len(ys), i * .45, CYAN if i % 2 else AMBER))
+    tmux(svg, lang, 2)
+    frame(svg)
     return svg.render(c["proj_title"])
 
 
 def project_card(lang: str, i: int) -> str:
-    p = COPY[lang]["projects"][i]
     c = COPY[lang]
-    svg = Svg(600, 290)
+    p = c["projects"][i]
+    svg = Svg(600, 300)
     sheet(svg, 10)
-    svg.add(f'<path d="M34 34h40v24l-20 10l-20 -10z" fill="{YELLOW}"/>')
-    svg.add(svg.text("strong", str(i + 1), 54, 56, 18, PRUSSIAN, 'text-anchor="middle"'))
-    svg.add(icon(ICONS / "lucide" / f"{p['icon']}.svg", 528, 34, 36, SOFT, True))
-    svg.add(svg.text("display", p["title"], 92, 60, 24, PAPER))
-    for k, line in enumerate(wrap("body", p["desc"], 19, 520)[:4]):
-        svg.add(svg.text("body", line, 36, 112 + k * 28, 19, SOFT))
-    x = 36
+    titlebar(svg, f"{c['proj_path']}/{p['slug']}")
+    svg.add(svg.text("mono-b", f"[{i + 1}]", 32, 92, 20, AMBER))
+    svg.add(svg.text("mono-b", p["title"], 80, 92, 22, TEXT))
+    svg.add(icon(ICONS / "lucide" / f"{p['icon']}.svg", 536, 66, 32, CYAN, True))
+    for k, line in enumerate(wrap("body", p["desc"], 18, 530)[:4]):
+        svg.add(svg.text("body", line, 34, 136 + k * 27, 18, SOFT))
+    x = 34
     for tag in p["tags"]:
-        w = measure("cond", tag, 15) + 20
-        svg.add(f'<rect x="{x}" y="228" width="{w:.1f}" height="28" fill="none" stroke="{PAPER}" stroke-opacity=".6"/>')
-        svg.add(svg.text("cond", tag, x + 10, 247, 15, PAPER))
+        label = tag
+        w = measure("mono", label, 13) + 18
+        svg.add(f'<rect x="{x}" y="250" width="{w:.1f}" height="26" rx="4" fill="{PANEL}" stroke="{LINE}"/>')
+        svg.add(svg.text("mono", label, x + 9, 267.5, 13, CYAN))
         x += w + 8
-    live = p.get("live")
-    label = c["live_label"] if live else c["code_label"]
-    svg.add(f'<circle cx="{564 - measure("strong", label, 15) - 14:.1f}" cy="242" r="5" fill="{RED if live else "none"}" stroke="{RED if live else DIM}"/>')
-    svg.add(svg.text("strong", label, 564, 247, 15, PAPER if live else DIM, 'text-anchor="end"'))
+    frame(svg, 10)
     return svg.render(p["title"])
 
 
@@ -399,91 +446,86 @@ def project_card(lang: str, i: int) -> str:
 def toolbox(lang: str) -> str:
     c = COPY[lang]
     layers = c["toolbox"]
-    top, rh = 130, 92
-    h = top + rh * len(layers) + 70
+    top, rh, per = 126, 86, 8
+    lines = [-(-len(t) // per) for _, _, t in layers]
+    h = top + rh * sum(lines) + 56
     svg = Svg(W, h)
     sheet(svg)
-    svg.add(svg.text("display", c["tool_title"], 40, 72, 34, PAPER))
-    svg.add(svg.text("body", c["tool_sub"], 40, 104, 17, SOFT))
-    # stack bracket on the left
-    svg.add(f'<path d="M262 {top}h-10V{top + rh * len(layers)}h10" fill="none" stroke="{SOFT}"/>')
+    titlebar(svg, "~/stack")
+    prompt(svg, "stack --layers", 40, 86)
+    y = top
     for r, (name, ai, tools) in enumerate(layers):
-        y = top + r * rh
-        color = YELLOW if ai else PAPER
+        color = AMBER if ai else TEXT
         if r:
-            svg.add(f'<line x1="276" y1="{y}" x2="{W - 40}" y2="{y}" stroke="{GRID}" stroke-opacity=".2"/>')
-        for k, line in enumerate(wrap("strong", name, 17, 200)):
-            svg.add(svg.text("strong", line, 40, y + 44 + k * 21 - (10 if len(wrap("strong", name, 17, 200)) > 1 else 0), 17, YELLOW if ai else PAPER))
-        x = 300
-        for slug, label in tools:
+            svg.add(f'<line x1="40" y1="{y}" x2="{W - 40}" y2="{y}" stroke="{LINE}" stroke-dasharray="2 5"/>')
+        svg.add(svg.text("mono", f"{len(layers) - r}", 40, y + 44, 14, DIM))
+        svg.add(svg.text("mono-b", name, 66, y + 44, 15, AMBER if ai else SOFT))
+        for j, (slug, label) in enumerate(tools):
+            x = 300 + (j % per) * 104
+            if j and j % per == 0:
+                y += rh
             cell = 104
             cx = x + cell / 2
-            f = ICONS / "simple" / f"{slug}.svg"
+            f = next((d / f"{slug}.svg" for d in (ICONS / "simple", ICONS / "lobe", ICONS / "devicon") if (d / f"{slug}.svg").exists()),
+                     ICONS / "simple" / f"{slug}.svg")
             if f.exists():
-                svg.add(icon(f, cx - 17, y + 16, 34, color, False))
-            else:  # brand without a public icon: drafted as a lettered box
-                svg.add(f'<rect x="{cx - 20}" y="{y + 14}" width="40" height="38" fill="none" stroke="{color}" stroke-width="1.6"/>')
-                svg.add(svg.text("strong", slug, cx, y + 39, 14 if len(slug) < 4 else 11, color, 'text-anchor="middle"'))
-            size = 14
-            while measure("cond", label, size) > cell - 8:
+                svg.add(icon(f, cx - 16, y + 14, 32, color, False))
+            else:  # brand without a public icon: lettered box
+                svg.add(f'<rect x="{cx - 19}" y="{y + 12}" width="38" height="36" rx="4" fill="none" stroke="{color}" stroke-width="1.6"/>')
+                svg.add(svg.text("mono-b", slug, cx, y + 35, 13 if len(slug) < 4 else 11, color, 'text-anchor="middle"'))
+            size = 12.5
+            while measure("mono", label, size) > cell - 6:
                 size -= .5
-            svg.add(svg.text("cond", label, cx, y + 74, size, SOFT, 'text-anchor="middle"'))
-            x += cell
-    svg.add(svg.text("cond", c["sheet"].format(4), W - 40, h - 30, 15, DIM, 'text-anchor="end"'))
-    svg.add(f'<rect x="40" y="{h - 44}" width="12" height="12" fill="{YELLOW}"/>')
-    svg.add(svg.text("body", c["tool_legend"], 62, h - 33, 15, DIM))
+            svg.add(svg.text("mono", label, cx, y + 70, size, DIM, 'text-anchor="middle"'))
+        y += rh
+    tmux(svg, lang, 3, c["tool_legend"])
+    frame(svg)
     return svg.render(c["tool_title"])
 
 
 # ----------------------------------------------------------------- footer ---
 def footer(lang: str) -> str:
     c = COPY[lang]
-    svg = Svg(W, 150)
-    sheet(svg, 12)
-    svg.add(svg.text("display", c["footer_msg"], 40, 86, 30, PAPER))
-    svg.add(svg.text("body", c["footer_sub"], 40, 116, 17, SOFT))
-    title_block(svg, W - 10 - 430, 150 - 10 - 64, [
-        (c["tb"][4], c["rev"], 260, "strong"),
-        (c["tb"][3], c["sheet_end"], 170, "strong"),
-    ])
+    svg = Svg(W, 172)
+    sheet(svg)
+    waves(svg, [(146, 9, 300, 8, CYAN, .3), (154, 6, 200, 5, AMBER, .35)])
+    particles(svg, 40, (20, 30, 1180, 162), 9, rise=70)
+    prompt(svg, f'echo "{c["footer_msg"]}"', 40, 56)
+    svg.add(svg.text("mono-x", c["footer_msg"], 40, 112, 34, TEXT, 'letter-spacing="-1"'))
+    frame(svg)
     return svg.render(c["footer_msg"])
 
 
 # ------------------------------------------------------------------- copy ---
-PROJECTS_BASE = [
-    dict(icon="scale", tags=["FastAPI", "LlamaIndex", "Qdrant", "Docker"], live=False),
-    dict(icon="landmark", tags=["Python", "Qdrant", "Redis", "Cloud Run"], live=True),
-    dict(icon="key-round", tags=["Fastify", "TypeScript", "Prisma", "Zod"], live=False),
-    dict(icon="graduation-cap", tags=["Next.js", "React", "Tailwind"], live=True),
-    dict(icon="folder-kanban", tags=["Spring Boot", "PostgreSQL", "VPS"], live=True),
-    dict(icon="chess-knight", tags=["React", "Ollama", "chess.js"], live=False),
+BASE = [
+    dict(slug="agente-regulatorio", icon="scale", tags=["FastAPI", "LlamaIndex", "Qdrant", "Docker"]),
+    dict(slug="assistente", icon="headset", tags=["Python", "Qdrant", "Redis", "Cloud Run"]),
+    dict(slug="untrivial", icon="key-round", tags=["Fastify", "TypeScript", "Prisma", "Zod"]),
+    dict(slug="matriz-curricular", icon="graduation-cap", tags=["Next.js", "React", "Tailwind"]),
+    dict(slug="gerenciador", icon="folder-kanban", tags=["Spring Boot", "PostgreSQL", "VPS"]),
+    dict(slug="codice-florae", icon="flower-2", tags=[]),
 ]
 
 COPY = {
     "pt": {
-        "role": ["Infraestrutura, redes e agentes de IA.", "Sistemas de Informação na UFG, em Goiânia."],
+        "windows": ["jp", "status", "projetos", "stack"],
+        "tmux_right": "goiânia, br",
+        "role": ["Infraestrutura, redes, machine learning e agentes de IA.", "Sistemas de Informação na UFG."],
         "typing": [
             "subindo infra que não cai às 3h da manhã",
             "agentes que pensam antes de chamar a ferramenta",
             "LLMs rodando local, sem pedir licença à nuvem",
             "pacotes, sockets e o que acontece entre eles",
+            "nem tudo precisa de LLM: às vezes uma árvore resolve",
+            "abrindo a caixa: pesos, gradientes e atenção",
             "do notebook pro container, do container pro cluster",
         ],
-        "topology": {
-            "client": (668, 108, "cliente"), "gateway": (810, 108, "gateway"),
-            "agent": (952, 108, "agente"), "llm": (1094, 108, "llm local"),
-            "sensors": (668, 216, "sensores"), "queue": (810, 216, "fila"),
-            "tools": (952, 216, "ferramentas"), "vectors": (1094, 216, "vetores"),
-            "cluster": (1022, 300, "cluster"),
-        },
-        "dim": "tudo dentro da rede local",
-        "tb": ["desenho", "local", "escala", "folha", "revisão"],
-        "sheet": "folha {} de 4",
-        "live": "ao vivo",
         "status_title": "O que está rodando agora",
-        "states": {"on": "ativo", "study": "em estudo"},
+        "states": {"on": "ativo", "study": "estudando"},
         "units": [
             ("agents", "on", "agentes que planejam, usam ferramentas e se corrigem"),
+            ("ml", "on", "ML clássico em dados tabulares: features, validação e o porquê do erro"),
+            ("neural", "study", "a matemática por trás das redes: álgebra linear, gradientes, atenção"),
             ("local-llm", "on", "modelos abertos na minha máquina: quantização e inferência"),
             ("infra", "on", "Linux, containers, redes e deploys em nuvem"),
             ("devops", "on", "CI/CD, infraestrutura como código e observabilidade"),
@@ -491,84 +533,78 @@ COPY = {
             ("distsys", "study", "concorrência, service discovery e mensageria"),
             ("embedded", "on", "sensores, microcontroladores e MQTT"),
         ],
-        "status_foot": "7 unidades carregadas, 5 ativas, 2 em estudo, nenhuma falha até agora",
+        "status_foot": "9 carregadas, 6 ativas, 3 estudando, 0 falhas",
         "proj_title": "Projetos",
-        "proj_sub": "Seis projetos em uso ou publicados, desmontados por camada.",
-        "proj_dim": "do clique do usuário até onde o código roda",
-        "layers": ["interface", "serviço", "lógica", "dados e modelos", "onde roda"],
-        "live_label": "no ar",
-        "code_label": "código aberto",
+        "proj_path": "~/projetos",
+        "proj_cmd": "ls -l projetos/ --por-camada",
+        "layers": ["interface", "serviço", "lógica", "dados", "roda em"],
         "projects": [
-            dict(PROJECTS_BASE[0], short="ANEEL", title="Agente regulatório ANEEL",
-                 stack=["interface web", "FastAPI", "agente + ferramentas", "Qdrant", "Docker Compose"],
+            dict(BASE[0], short="agente", title="Agente regulatório",
+                 stack=["interface web", "FastAPI", "agente + tools", "Qdrant", "Docker Compose"],
                  desc="Agente que pesquisa e cita a regulação do setor elétrico. Quando encontra uma norma revogada, "
                       "vai atrás da sucessora por conta própria. Ferramentas com schemas rígidos limitam o que o modelo pode inventar."),
-            dict(PROJECTS_BASE[1], short="GoiásFomento", title="Assistente GoiásFomento",
-                 stack=["chat com streaming", "API Python", "busca híbrida + rerank", "Qdrant, Redis", "Cloud Run"],
-                 desc="Assistente da agência de fomento de Goiás. Busca semântica e por palavra-chave, rerank com "
-                      "fallback por timeout e respostas em streaming, rodando com escala a zero."),
-            dict(PROJECTS_BASE[2], short="untrivial", title="untrivial",
-                 stack=["API REST", "Fastify + Zod", "OAuth2, rotação de tokens", "Prisma", "Node.js"],
+            dict(BASE[1], short="assistente", title="Assistente de atendimento",
+                 stack=["chat em streaming", "API Python", "busca híbrida", "Qdrant + Redis", "Cloud Run"],
+                 desc="Assistente de IA para o atendimento ao público de uma agência estadual. Busca semântica e por "
+                      "palavra-chave, rerank com fallback por timeout e respostas em streaming, com escala a zero."),
+            dict(BASE[2], short="untrivial", title="untrivial",
+                 stack=["API REST", "Fastify + Zod", "OAuth2 + tokens", "Prisma", "Node.js"],
                  desc="API de quizzes com login Google via OAuth2, rotação de refresh tokens e validação de contrato "
                       "em todas as rotas. As decisões de arquitetura estão documentadas no repositório."),
-            dict(PROJECTS_BASE[3], short="Matriz UFG", title="Matriz Curricular UFG",
-                 stack=["Next.js", "", "grafo de pré-requisitos", "localStorage", "web"],
+            dict(BASE[3], short="matriz UFG", title="Matriz Curricular UFG",
+                 stack=["Next.js", "grafo de matérias", "travessia em DFS", "localStorage", "web"],
                  desc="Grade interativa dos cursos de computação da UFG. Bloqueia disciplinas pelos pré-requisitos "
                       "e mostra quais matérias seguram o resto do curso."),
-            dict(PROJECTS_BASE[4], short="Gerenciador", title="Gerenciador de Projetos",
+            dict(BASE[4], short="gerenciador", title="Gerenciador de Projetos",
                  stack=["web", "Spring Boot", "projetos e prazos", "PostgreSQL", "VPS própria"],
-                 desc="Gestão de projetos com prazos e descrições. Backend Spring Boot com PostgreSQL rodando em "
-                      "VPS própria e frontend publicado separadamente."),
-            dict(PROJECTS_BASE[5], short="ollama-chess", title="ollama-chess",
-                 stack=["React", "", "chess.js", "modelo local (Ollama)", "máquina local"],
-                 desc="Tabuleiro de xadrez em que um modelo rodando na própria máquina comenta cada jogada. "
-                      "Nenhuma API externa: o comportamento do modelo vem de um Modelfile."),
+                 desc="Gestão de projetos com prazos e descrições. Backend Spring Boot com PostgreSQL em VPS própria "
+                      "e frontend publicado separadamente."),
+            dict(BASE[5], short="códice florae", title="Códice Florae",
+                 tags=["jogo 2D", "cartas", "equipe de 4", "itch.io"],
+                 stack=["jogo 2D", "game design", "turnos e cartas", "cenas e recursos", "itch.io"],
+                 desc="Jogo de cartas PvE num jardim mágico em apuros, com desafios baseados na linguagem das flores. "
+                      "Feito por uma equipe de quatro, com arte e trilha sonora próprias."),
         ],
         "tool_title": "Ferramentas",
-        "tool_sub": "A pilha de cima a baixo, do modelo ao silício.",
-        "tool_legend": "camadas de IA destacadas",
+        "tool_legend": "camadas de IA em âmbar",
         "toolbox": [
+            ("ML clássico e numérico", True, [("scikitlearn", "scikit-learn"), ("numpy", "NumPy"), ("pandas", "pandas"),
+                                               ("scipy", "SciPy"), ("jupyter", "Jupyter"), ("onnx", "ONNX")]),
             ("modelos e inferência", True, [("ollama", "Ollama"), ("vllm", "vLLM"), ("huggingface", "Hugging Face"),
                                             ("pytorch", "PyTorch"), ("nvidia", "NVIDIA"), ("qwen", "Qwen"), ("mistralai", "Mistral")]),
-            ("agentes e protocolos", True, [("anthropic", "Anthropic"), ("modelcontextprotocol", "MCP"), ("langchain", "LangChain"),
-                                            ("LI", "LlamaIndex"), ("n8n", "n8n")]),
+            ("agentes e protocolos", True, [("anthropic", "Anthropic"), ("openai", "OpenAI"), ("modelcontextprotocol", "MCP"), ("langchain", "LangChain"),
+                                            ("llamaindex", "LlamaIndex"), ("n8n", "n8n")]),
             ("operação de modelos", True, [("mlflow", "MLflow"), ("prometheus", "Prometheus"), ("grafana", "Grafana")]),
             ("dados e vetores", False, [("qdrant", "Qdrant"), ("redis", "Redis"), ("postgresql", "PostgreSQL")]),
             ("plataforma", False, [("linux", "Linux"), ("docker", "Docker"), ("kubernetes", "Kubernetes"),
                                    ("terraform", "Terraform"), ("githubactions", "Actions"), ("nginx", "Nginx")]),
-            ("nuvem", False, [("AWS", "AWS"), ("googlecloud", "Google Cloud"), ("cloudflare", "Cloudflare"), ("vercel", "Vercel")]),
-            ("linguagens", False, [("python", "Python"), ("typescript", "TypeScript"), ("openjdk", "Java"), ("c", "C"), ("go", "Go")]),
+            ("nuvem", False, [("aws", "AWS"), ("googlecloud", "Google Cloud"), ("cloudflare", "Cloudflare"), ("vercel", "Vercel")]),
+            ("linguagens", False, [("python", "Python"), ("typescript", "TypeScript"), ("javascript", "JavaScript"), ("java", "Java"),
+                                ("go", "Go"), ("c", "C"), ("cplusplus", "C++"), ("gnubash", "Bash"), ("html5", "HTML"), ("css", "CSS"),
+                                ("latex", "LaTeX"), ("markdown", "Markdown"), ("yaml", "YAML")]),
             ("embarcados e jogos", False, [("espressif", "ESP32"), ("arduino", "Arduino"), ("godotengine", "Godot")]),
         ],
-        "footer_msg": "Bora conversar sobre sistemas?",
-        "footer_sub": "LinkedIn, Instagram ou e-mail, nos links lá em cima.",
-        "rev": "3, perfil redesenhado",
-        "sheet_end": "fim",
+        "footer_msg": "bora conversar sobre sistemas?",
     },
     "en": {
-        "role": ["Infrastructure, networking and AI agents.", "Information Systems at UFG, in Goiânia."],
+        "windows": ["jp", "status", "projects", "stack"],
+        "tmux_right": "goiânia, br",
+        "role": ["Infrastructure, networking, machine learning and AI agents.", "Information Systems at UFG."],
         "typing": [
             "shipping infra that won't page me at 3 a.m.",
             "agents that think before they call a tool",
             "running LLMs locally, no cloud permission slip",
             "packets, sockets and what happens between them",
+            "not everything needs an LLM: sometimes a tree will do",
+            "opening the box: weights, gradients and attention",
             "notebook to container, container to cluster",
         ],
-        "topology": {
-            "client": (668, 108, "client"), "gateway": (810, 108, "gateway"),
-            "agent": (952, 108, "agent"), "llm": (1094, 108, "local llm"),
-            "sensors": (668, 216, "sensors"), "queue": (810, 216, "queue"),
-            "tools": (952, 216, "tools"), "vectors": (1094, 216, "vectors"),
-            "cluster": (1022, 300, "cluster"),
-        },
-        "dim": "all inside the local network",
-        "tb": ["drawing", "location", "scale", "sheet", "revision"],
-        "sheet": "sheet {} of 4",
-        "live": "live",
         "status_title": "What's running right now",
         "states": {"on": "active", "study": "learning"},
         "units": [
             ("agents", "on", "agents that plan, call tools and fix their own mistakes"),
+            ("ml", "on", "classical ML on tabular data: features, validation, reading the errors"),
+            ("neural", "study", "the math under the networks: linear algebra, gradients, attention"),
             ("local-llm", "on", "open models on my own machine: quantization, inference"),
             ("infra", "on", "Linux, containers, networking and cloud deploys"),
             ("devops", "on", "CI/CD, infrastructure as code and observability"),
@@ -576,59 +612,58 @@ COPY = {
             ("distsys", "study", "concurrency, service discovery and messaging"),
             ("embedded", "on", "sensors, microcontrollers and MQTT"),
         ],
-        "status_foot": "7 units loaded, 5 active, 2 learning, no failures so far",
+        "status_foot": "9 loaded, 6 active, 3 learning, 0 failed",
         "proj_title": "Projects",
-        "proj_sub": "Six projects in use or published, taken apart layer by layer.",
-        "proj_dim": "from the user's click to where the code runs",
-        "layers": ["interface", "service", "logic", "data and models", "runs on"],
-        "live_label": "live",
-        "code_label": "open source",
+        "proj_path": "~/projects",
+        "proj_cmd": "ls -l projects/ --by-layer",
+        "layers": ["interface", "service", "logic", "data", "runs on"],
         "projects": [
-            dict(PROJECTS_BASE[0], short="ANEEL", title="ANEEL regulatory agent",
+            dict(BASE[0], short="agent", title="Regulatory agent",
                  stack=["web interface", "FastAPI", "agent + tools", "Qdrant", "Docker Compose"],
-                 desc="An agent that researches and cites Brazil's electricity regulation. When it hits a revoked "
-                      "rule, it goes after the successor on its own. Strict tool schemas limit what the model can make up."),
-            dict(PROJECTS_BASE[1], short="GoiásFomento", title="GoiásFomento assistant",
-                 stack=["streaming chat", "Python API", "hybrid search + rerank", "Qdrant, Redis", "Cloud Run"],
-                 desc="Assistant for Goiás's state development agency. Semantic and keyword search, reranking with a "
-                      "timeout fallback and streamed answers, scaling to zero."),
-            dict(PROJECTS_BASE[2], short="untrivial", title="untrivial",
-                 stack=["REST API", "Fastify + Zod", "OAuth2, token rotation", "Prisma", "Node.js"],
+                 desc="An agent that researches and cites electricity-sector regulation. When it hits a revoked rule, "
+                      "it goes after the successor on its own. Strict tool schemas limit what the model can make up."),
+            dict(BASE[1], short="assistant", title="Public-service assistant",
+                 stack=["streaming chat", "Python API", "hybrid search", "Qdrant + Redis", "Cloud Run"],
+                 desc="AI assistant for the public help desk of a state agency. Semantic and keyword search, reranking "
+                      "with a timeout fallback and streamed answers, scaling to zero."),
+            dict(BASE[2], short="untrivial", title="untrivial",
+                 stack=["REST API", "Fastify + Zod", "OAuth2 + tokens", "Prisma", "Node.js"],
                  desc="Quiz API with Google sign-in over OAuth2, refresh-token rotation and contract validation on "
                       "every route. Architecture decisions are documented in the repository."),
-            dict(PROJECTS_BASE[3], short="UFG curriculum", title="UFG Curriculum Tracker",
-                 stack=["Next.js", "", "prerequisite graph", "localStorage", "web"],
+            dict(BASE[3], short="UFG matrix", title="UFG Curriculum Tracker",
+                 stack=["Next.js", "course graph", "DFS traversal", "localStorage", "web"],
                  desc="Interactive curriculum for UFG's computing programs. Locks courses behind their prerequisites "
                       "and shows which ones hold up the rest of the degree."),
-            dict(PROJECTS_BASE[4], short="Project manager", title="Project Manager",
-                 stack=["web", "Spring Boot", "projects and deadlines", "PostgreSQL", "own VPS"],
-                 desc="Project management with deadlines and descriptions. Spring Boot backend with PostgreSQL on "
-                      "my own VPS, frontend deployed separately."),
-            dict(PROJECTS_BASE[5], short="ollama-chess", title="ollama-chess",
-                 stack=["React", "", "chess.js", "local model (Ollama)", "local machine"],
-                 desc="A chessboard where a model running on the same machine comments on every move. No external "
-                      "API: the model's behaviour comes from a Modelfile."),
+            dict(BASE[4], short="manager", title="Project Manager",
+                 stack=["web", "Spring Boot", "projects + dates", "PostgreSQL", "own VPS"],
+                 desc="Project management with deadlines and descriptions. Spring Boot backend with PostgreSQL on my "
+                      "own VPS, frontend deployed separately."),
+            dict(BASE[5], short="codice florae", title="Códice Florae",
+                 tags=["2D game", "cards", "team of 4", "itch.io"],
+                 stack=["2D game", "game design", "turns and cards", "scenes + assets", "itch.io"],
+                 desc="PvE card game set in a magical garden in trouble, with challenges based on the language of "
+                      "flowers. Made by a team of four, with original art and soundtrack."),
         ],
         "tool_title": "Toolbox",
-        "tool_sub": "The stack from top to bottom, from the model down to the silicon.",
-        "tool_legend": "AI layers highlighted",
+        "tool_legend": "AI layers in amber",
         "toolbox": [
-            ("models and inference", True, [("ollama", "Ollama"), ("vllm", "vLLM"), ("huggingface", "Hugging Face"),
-                                            ("pytorch", "PyTorch"), ("nvidia", "NVIDIA"), ("qwen", "Qwen"), ("mistralai", "Mistral")]),
-            ("agents and protocols", True, [("anthropic", "Anthropic"), ("modelcontextprotocol", "MCP"), ("langchain", "LangChain"),
-                                            ("LI", "LlamaIndex"), ("n8n", "n8n")]),
+            ("classical + numeric ML", True, [("scikitlearn", "scikit-learn"), ("numpy", "NumPy"), ("pandas", "pandas"),
+                                              ("scipy", "SciPy"), ("jupyter", "Jupyter"), ("onnx", "ONNX")]),
+            ("models + inference", True, [("ollama", "Ollama"), ("vllm", "vLLM"), ("huggingface", "Hugging Face"),
+                                          ("pytorch", "PyTorch"), ("nvidia", "NVIDIA"), ("qwen", "Qwen"), ("mistralai", "Mistral")]),
+            ("agents + protocols", True, [("anthropic", "Anthropic"), ("openai", "OpenAI"), ("modelcontextprotocol", "MCP"), ("langchain", "LangChain"),
+                                          ("llamaindex", "LlamaIndex"), ("n8n", "n8n")]),
             ("model operations", True, [("mlflow", "MLflow"), ("prometheus", "Prometheus"), ("grafana", "Grafana")]),
-            ("data and vectors", False, [("qdrant", "Qdrant"), ("redis", "Redis"), ("postgresql", "PostgreSQL")]),
+            ("data + vectors", False, [("qdrant", "Qdrant"), ("redis", "Redis"), ("postgresql", "PostgreSQL")]),
             ("platform", False, [("linux", "Linux"), ("docker", "Docker"), ("kubernetes", "Kubernetes"),
                                  ("terraform", "Terraform"), ("githubactions", "Actions"), ("nginx", "Nginx")]),
-            ("cloud", False, [("AWS", "AWS"), ("googlecloud", "Google Cloud"), ("cloudflare", "Cloudflare"), ("vercel", "Vercel")]),
-            ("languages", False, [("python", "Python"), ("typescript", "TypeScript"), ("openjdk", "Java"), ("c", "C"), ("go", "Go")]),
-            ("embedded and games", False, [("espressif", "ESP32"), ("arduino", "Arduino"), ("godotengine", "Godot")]),
+            ("cloud", False, [("aws", "AWS"), ("googlecloud", "Google Cloud"), ("cloudflare", "Cloudflare"), ("vercel", "Vercel")]),
+            ("languages", False, [("python", "Python"), ("typescript", "TypeScript"), ("javascript", "JavaScript"), ("java", "Java"),
+                                ("go", "Go"), ("c", "C"), ("cplusplus", "C++"), ("gnubash", "Bash"), ("html5", "HTML"), ("css", "CSS"),
+                                ("latex", "LaTeX"), ("markdown", "Markdown"), ("yaml", "YAML")]),
+            ("embedded + games", False, [("espressif", "ESP32"), ("arduino", "Arduino"), ("godotengine", "Godot")]),
         ],
-        "footer_msg": "Let's talk systems?",
-        "footer_sub": "LinkedIn, Instagram or email, in the links up top.",
-        "rev": "3, profile redrawn",
-        "sheet_end": "end",
+        "footer_msg": "let's talk systems?",
     },
 }
 
@@ -641,7 +676,7 @@ def main() -> None:
         files = {
             f"header-{lang}.svg": header(lang),
             f"status-{lang}.svg": status(lang),
-            f"projects-{lang}.svg": projects_banner(lang),
+            f"projects-{lang}.svg": projects_matrix(lang),
             f"toolbox-{lang}.svg": toolbox(lang),
             f"footer-{lang}.svg": footer(lang),
         }

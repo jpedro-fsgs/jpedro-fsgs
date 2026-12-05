@@ -14,13 +14,14 @@ import math
 
 import numpy as np
 
-from build_assets import DIM, OUT, PAPER, SOFT, YELLOW, Svg, sheet
+from build_assets import DIM, FONTS, OUT, PAPER, SOFT, YELLOW, Svg, frame, sheet
 
 COLS, ROWS = 52, 26
 FRAMES, FPS = 72, 12
 SIZE, ADV, LINE = 14, 14 * 0.6, 15.5
 SCALE = 4.1  # rows per cube unit
 RAMP = " .:-=+*#%@"
+FAMILY = FONTS["mono"][0]
 
 STICKER = {  # face normal -> colour (blueprint-friendly Rubik palette)
     (1, 0, 0): "#e5533d", (-1, 0, 0): "#f08a3c",
@@ -170,8 +171,9 @@ def main() -> None:
         svg.chars["mono"].update(moves_line)
         rows.append(f'<text x="{ox}" y="{oy + ROWS * LINE + 22:.1f}" xml:space="preserve" font-size="15">{"".join(notes)}</text>')
         style = f'animation-delay:{f * dt:.3f}s'
-        svg.add(f'<g class="f f{f}" style="{style}" font-family="Plex Mono" font-size="{SIZE}" fill="{DIM}">{"".join(rows)}</g>')
+        svg.add(f'<g class="f f{f}" style="{style}" font-family="{FAMILY}" font-size="{SIZE}" fill="{DIM}">{"".join(rows)}</g>')
     svg.css.append("".join(f".{k}{{fill:{c}}}" for c, k in CLASS.items()))
+    frame(svg, 10)
     data = svg.render("ASCII Rubik's cube turning")
     (OUT / "cube.svg").write_text(data, encoding="utf-8")
     print(f"cube.svg {len(data) / 1024:.1f} KB, {FRAMES} frames")
