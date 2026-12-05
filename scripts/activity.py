@@ -14,22 +14,22 @@ import pathlib
 import re
 import sys
 
-from build_assets import DEEP, DIM, GRID, OUT, PAPER, PRUSSIAN, ROOT, SOFT, YELLOW, Svg, sheet
+from build_assets import AMBER, LINE, OUT, PANEL, ROOT, SOFT, TEXT, Svg, frame, prompt, sheet, titlebar
 
 MIN_STREAK = 7       # consecutive days with contributions, ending today or yesterday
 MIN_MONTH = 60       # contributions in the last 30 days
 WEEKS = 16
 START, END = "<!-- ACTIVITY:START -->", "<!-- ACTIVITY:END -->"
-RAMP = ["#1a3d5f", "#2f5f8a", "#5b8fbf", "#a8c8e6", YELLOW]
+RAMP = [PANEL, "#4a3a12", "#8a6410", "#c98a00", AMBER]
 
 COPY = {
-    "pt": dict(title="Atividade recente", sub="Este bloco só aparece quando o ritmo está alto.",
+    "pt": dict(title="Atividade recente", path="~/atividade", cmd="git log --since=30.days --shortstat",
                streak="dias seguidos", month="contribuições em 30 dias", best="melhor dia",
-               sheet="anexo A", alt="Atividade recente", file="README.pt.md",
+               alt="Atividade recente", file="README.pt.md",
                snake="Cobra percorrendo o gráfico de contribuições"),
-    "en": dict(title="Recent activity", sub="This block only shows up when the pace is high.",
+    "en": dict(title="Recent activity", path="~/activity", cmd="git log --since=30.days --shortstat",
                streak="days in a row", month="contributions in 30 days", best="best day",
-               sheet="appendix A", alt="Recent activity", file="README.md",
+               alt="Recent activity", file="README.md",
                snake="Snake moving through the contribution graph"),
 }
 SNAKE = ('<picture>\n'
@@ -67,29 +67,27 @@ def relevant(s: dict) -> bool:
 
 def render(lang: str, days: list[tuple[dt.date, int]], s: dict) -> str:
     c = COPY[lang]
-    svg = Svg(1200, 300)
+    svg = Svg(1200, 306)
     sheet(svg)
-    svg.add(svg.text("display", c["title"], 40, 72, 30, PAPER))
-    svg.add(svg.text("body", c["sub"], 40, 102, 17, SOFT))
-    # figures
+    titlebar(svg, c["path"])
+    prompt(svg, c["cmd"], 40, 86)
     for i, (value, label) in enumerate([(str(s["streak"]), c["streak"]), (str(s["month"]), c["month"]),
                                          (str(s["best"][1]), c["best"])]):
-        y = 160 + i * 44
-        svg.add(svg.text("display", value, 40, y, 26, YELLOW if i == 0 else PAPER))
-        svg.add(svg.text("body", label, 118, y - 2, 16, SOFT))
-    # heatmap, one column per week
+        y = 156 + i * 46
+        svg.add(svg.text("mono-x", value, 40, y, 30, AMBER if i == 0 else TEXT))
+        svg.add(svg.text("mono", label, 120, y - 3, 15, SOFT))
+    # heatmap, one column per week, Sunday first like GitHub
     recent = days[-WEEKS * 7:]
     peak = max(1, max(n for _, n in recent))
     first = recent[0][0]
-    x0, y0, cell = 520, 60, 20
+    x0, y0, cell = 560, 116, 19
     for d, n in recent:
         col = (d - first).days // 7
-        row = (d.weekday() + 1) % 7  # Sunday first, like GitHub
+        row = (d.weekday() + 1) % 7
         level = 0 if n == 0 else min(4, 1 + int(3 * n / peak + .5))
-        fill = RAMP[level] if n else DEEP
-        stroke = f' stroke="{GRID}" stroke-opacity=".35"' if n == 0 else ""
-        svg.add(f'<rect x="{x0 + col * (cell + 5)}" y="{y0 + row * (cell + 5)}" width="{cell}" height="{cell}" fill="{fill}"{stroke}/>')
-    svg.add(svg.text("cond", c["sheet"], 1160, 270, 15, DIM, 'text-anchor="end"'))
+        stroke = f' stroke="{LINE}"' if n == 0 else ""
+        svg.add(f'<rect x="{x0 + col * (cell + 5)}" y="{y0 + row * (cell + 5)}" width="{cell}" height="{cell}" rx="3" fill="{RAMP[level]}"{stroke}/>')
+    frame(svg)
     return svg.render(c["title"])
 
 
