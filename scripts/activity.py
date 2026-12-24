@@ -14,13 +14,13 @@ import pathlib
 import re
 import sys
 
-from build_assets import AMBER, LINE, OUT, PANEL, ROOT, SOFT, TEXT, Svg, frame, prompt, sheet, titlebar
+from build_assets import ACCENT, BRAND, LINE, OUT, PANEL, ROOT, SOFT, TEXT, Svg, frame, prompt, sheet, titlebar
 
 MIN_STREAK = 7       # consecutive days with contributions, ending today or yesterday
 MIN_MONTH = 60       # contributions in the last 30 days
 WEEKS = 16
 START, END = "<!-- ACTIVITY:START -->", "<!-- ACTIVITY:END -->"
-RAMP = [PANEL, "#4a3a12", "#8a6410", "#c98a00", AMBER]
+RAMP = [PANEL, "#2a1060", "#5325a6", BRAND, ACCENT]
 
 COPY = {
     "pt": dict(title="Atividade recente", path="~/atividade", cmd="git log --since=30.days --shortstat",
@@ -74,7 +74,7 @@ def render(lang: str, days: list[tuple[dt.date, int]], s: dict) -> str:
     for i, (value, label) in enumerate([(str(s["streak"]), c["streak"]), (str(s["month"]), c["month"]),
                                          (str(s["best"][1]), c["best"])]):
         y = 156 + i * 46
-        svg.add(svg.text("mono-x", value, 40, y, 30, AMBER if i == 0 else TEXT))
+        svg.add(svg.text("mono-b", value, 40, y, 30, ACCENT if i == 0 else TEXT))
         svg.add(svg.text("mono", label, 120, y - 3, 15, SOFT))
     # heatmap, one column per week, Sunday first like GitHub
     recent = days[-WEEKS * 7:]
@@ -86,7 +86,7 @@ def render(lang: str, days: list[tuple[dt.date, int]], s: dict) -> str:
         row = (d.weekday() + 1) % 7
         level = 0 if n == 0 else min(4, 1 + int(3 * n / peak + .5))
         stroke = f' stroke="{LINE}"' if n == 0 else ""
-        svg.add(f'<rect x="{x0 + col * (cell + 5)}" y="{y0 + row * (cell + 5)}" width="{cell}" height="{cell}" rx="3" fill="{RAMP[level]}"{stroke}/>')
+        svg.add(f'<rect x="{x0 + col * (cell + 5)}" y="{y0 + row * (cell + 5)}" width="{cell}" height="{cell}" fill="{RAMP[level]}"{stroke}/>')
     frame(svg)
     return svg.render(c["title"])
 

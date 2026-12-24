@@ -1,10 +1,10 @@
 <img src="assets/header-pt.svg" width="100%" alt="João Pedro Gonçalves: infraestrutura, redes e agentes de IA" />
 
 <p align="center">
-  <a href="https://www.linkedin.com/in/jpedrofsgs/"><img src="https://img.shields.io/badge/LinkedIn-jpedrofsgs-0c1118?style=for-the-badge&logo=linkedin&logoColor=ffb000&labelColor=07090d" alt="LinkedIn" /></a>
-  <a href="https://www.instagram.com/jpedro.fsgs/"><img src="https://img.shields.io/badge/Instagram-jpedro.fsgs-0c1118?style=for-the-badge&logo=instagram&logoColor=ffb000&labelColor=07090d" alt="Instagram" /></a>
-  <a href="https://jpedro-fsgs.itch.io/"><img src="https://img.shields.io/badge/itch.io-jogos-0c1118?style=for-the-badge&logo=itchdotio&logoColor=ffb000&labelColor=07090d" alt="itch.io" /></a>
-  <a href="mailto:jpedro.fsgs@gmail.com"><img src="https://img.shields.io/badge/E--mail-jpedro.fsgs-0c1118?style=for-the-badge&logo=gmail&logoColor=ffb000&labelColor=07090d" alt="E-mail" /></a>
+  <a href="https://www.linkedin.com/in/jpedrofsgs/"><img src="https://img.shields.io/badge/LinkedIn-jpedrofsgs-0f0d1a?style=for-the-badge&logo=linkedin&logoColor=a07bff&labelColor=07060d" alt="LinkedIn" /></a>
+  <a href="https://www.instagram.com/jpedro.fsgs/"><img src="https://img.shields.io/badge/Instagram-jpedro.fsgs-0f0d1a?style=for-the-badge&logo=instagram&logoColor=a07bff&labelColor=07060d" alt="Instagram" /></a>
+  <a href="https://jpedro-fsgs.itch.io/"><img src="https://img.shields.io/badge/itch.io-jogos-0f0d1a?style=for-the-badge&logo=itchdotio&logoColor=a07bff&labelColor=07060d" alt="itch.io" /></a>
+  <a href="mailto:jpedro.fsgs@gmail.com"><img src="https://img.shields.io/badge/E--mail-jpedro.fsgs-0f0d1a?style=for-the-badge&logo=gmail&logoColor=a07bff&labelColor=07060d" alt="E-mail" /></a>
   <br/>
   <sub><a href="README.md">Read in English</a></sub>
 </p>

@@ -2,7 +2,7 @@
 
 GitHub strips <style> and web fonts from Markdown, but SVGs loaded through <img> keep
 their CSS/SMIL animations and @font-face rules with data: URIs. Every panel embeds a
-subset of the fonts it uses: JetBrains Mono and Archivo (both variable, pinned to a
+subset of the fonts it uses: Geist Mono and Funnel Display (both variable, pinned to a
 few instances, SIL OFL). Icons come from assets/icons (see LICENSES.md).
 
 Usage: python scripts/build_assets.py   (needs: pip install fonttools brotli)
@@ -27,23 +27,24 @@ OUT = ROOT / "assets"
 ICONS = OUT / "icons"
 W = 1200
 
-MONO = "jetbrains-mono-latin-wght-normal.woff2"
-ARCHIVO = "archivo-latin-wdth-normal.woff2"
+MONO = "geist-mono-latin-wght-normal.woff2"
+DISPLAY = "funnel-display-latin-wght-normal.woff2"
 FONTS = {  # key: (css family, file, axis pins)
-    "mono": ("JB Mono", MONO, {"wght": 400}),
-    "mono-b": ("JB Mono Bold", MONO, {"wght": 700}),
-    "mono-x": ("JB Mono Extra", MONO, {"wght": 800}),
-    "body": ("Archivo Text", ARCHIVO, {"wdth": 100, "wght": 400}),
+    "mono": ("Geist Mono", MONO, {"wght": 400}),
+    "mono-b": ("Geist Mono Semi", MONO, {"wght": 600}),
+    "body": ("Geist Mono Light", MONO, {"wght": 300}),
+    "title": ("Funnel Display", DISPLAY, {"wght": 700}),
+    "display": ("Funnel Display Extra", DISPLAY, {"wght": 800}),
 }
 MONO_ADV = 0.6
 
-# palette: amber-phosphor terminal on a deep night background, cyan for data
-BG, PANEL, BAR = "#07090d", "#0c1118", "#10161f"
-LINE, DOTS = "#1d2a39", "#152030"
-TEXT, SOFT, DIM = "#dbe2ea", "#9aa7b6", "#5f6e80"
-AMBER, CYAN, RED = "#ffb000", "#5ad1ff", "#ff5f56"
-# names kept for scripts that import them
-PAPER, YELLOW = TEXT, AMBER
+# palette: Alvorada, Noite theme. Purple is structure, crimson is signal (now, live, here).
+BG, PANEL, BAR = "#07060d", "#0f0d1a", "#0c0a16"  # fundo, superficie, superficie-baixa
+LINE, DOTS = "#241f3a", "#1a1630"  # linha, pontilhado
+TEXT, SOFT, DIM = "#ece8f5", "#b4aecb", "#9c96b3"  # texto, texto-2, texto-3
+BRAND, ACCENT, SIGNAL = "#7c3aed", "#a07bff", "#f23d5c"  # marca, acento, sinal
+TAG, TAG_LINE = "#b89bff", "#3a2e66"  # tag-texto, tag-borda
+BRIDGE, ON_BRAND = "#a3348f", "#ffffff"  # ponte (artwork only), sobre-marca
 
 
 # ------------------------------------------------------------------ fonts ---
@@ -126,21 +127,25 @@ class Svg:
                 + "".join(self.parts) + "</svg>\n")
 
 
-def sheet(svg: Svg, rx: int = 12) -> None:
+def sheet(svg: Svg) -> None:
     """Night background with a faint dot matrix."""
-    svg.add(f'<defs><pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">'
+    svg.add(f'<defs><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">'
             f'<circle cx="1" cy="1" r="1" fill="{DOTS}"/></pattern>'
-            f'<clipPath id="win"><rect width="{svg.w}" height="{svg.h}" rx="{rx}"/></clipPath></defs>'
-            f'<rect width="{svg.w}" height="{svg.h}" rx="{rx}" fill="{BG}"/>'
-            f'<rect width="{svg.w}" height="{svg.h}" rx="{rx}" fill="url(#dots)"/>')
+            f'<clipPath id="win"><rect width="{svg.w}" height="{svg.h}"/></clipPath></defs>'
+            f'<rect width="{svg.w}" height="{svg.h}" fill="{BG}"/>'
+            f'<rect width="{svg.w}" height="{svg.h}" fill="url(#dots)"/>')
 
 
-def frame(svg: Svg, rx: int = 12) -> None:
-    svg.add(f'<rect x=".5" y=".5" width="{svg.w - 1}" height="{svg.h - 1}" rx="{rx}" fill="none" stroke="{LINE}"/>')
+def frame(svg: Svg, arm: int = 16) -> None:
+    """Alvorada border: thin rail, corner brackets, the bottom-right one in crimson."""
+    r, b = svg.w - 1, svg.h - 1
+    svg.add(f'<rect x=".5" y=".5" width="{svg.w - 1}" height="{svg.h - 1}" fill="none" stroke="{LINE}"/>'
+            f'<path d="M1 {arm}V1H{arm}M{r - arm + 1} 1H{r}V{arm}M1 {b - arm + 1}V{b}H{arm}" fill="none" stroke="{ACCENT}" stroke-width="2"/>'
+            f'<path d="M{r - arm + 1} {b}H{r}V{b - arm + 1}" fill="none" stroke="{SIGNAL}" stroke-width="2"/>')
 
 
 def titlebar(svg: Svg, path: str) -> None:
-    svg.add(f'<path d="M0 12a12 12 0 0 1 12-12h{svg.w - 24}a12 12 0 0 1 12 12v30H0z" fill="{BAR}"/>'
+    svg.add(f'<rect width="{svg.w}" height="42" fill="{BAR}"/>'
             f'<line x1="0" y1="42" x2="{svg.w}" y2="42" stroke="{LINE}"/>')
     svg.add(svg.text("mono", path, 24, 27, 14, DIM))
     svg.add(svg.text("mono", "zsh", svg.w - 24, 27, 14, DIM, 'text-anchor="end"'))
@@ -149,24 +154,22 @@ def titlebar(svg: Svg, path: str) -> None:
 def tmux(svg: Svg, lang: str, current: int | None, right: str | None = None) -> None:
     """tmux status line: session name, window list with the current one lit."""
     y0 = svg.h - 36
-    svg.add(f'<path d="M0 {y0}H{svg.w}v24a12 12 0 0 1 -12 12H12a12 12 0 0 1 -12 -12z" fill="{BAR}"/>'
+    svg.add(f'<rect y="{y0}" width="{svg.w}" height="36" fill="{BAR}"/>'
             f'<line x1="0" y1="{y0}" x2="{svg.w}" y2="{y0}" stroke="{LINE}"/>')
     x, base = 20, y0 + 23
-    svg.add(f'<rect x="{x - 6}" y="{y0 + 7}" width="{measure("mono-b", "[jp]", 14) + 12:.1f}" height="22" fill="{AMBER}"/>')
-    svg.add(svg.text("mono-b", "[jp]", x, base, 14, BG))
+    svg.add(f'<rect x="{x - 6}" y="{y0 + 7}" width="{measure("mono-b", "[jp]", 14) + 12:.1f}" height="22" fill="{BRAND}"/>')
+    svg.add(svg.text("mono-b", "[jp]", x, base, 14, ON_BRAND))
     x += measure("mono-b", "[jp]", 14) + 22
     for i, name in enumerate(COPY[lang]["windows"]):
         label = f"{i}:{name}" + ("*" if i == current else "")
         w = measure("mono", label, 14)
-        if i == current:
-            svg.add(f'<rect x="{x - 6}" y="{y0 + 7}" width="{w + 12:.1f}" height="22" fill="{LINE}"/>')
-        svg.add(svg.text("mono-b" if i == current else "mono", label, x, base, 14, AMBER if i == current else DIM))
+        svg.add(svg.text("mono-b" if i == current else "mono", label, x, base, 14, SIGNAL if i == current else DIM))
         x += w + 18
     svg.add(svg.text("mono", right or COPY[lang]["tmux_right"], svg.w - 20, base, 14, DIM, 'text-anchor="end"'))
 
 
 def prompt(svg: Svg, cmd: str, x: float, y: float, size: float = 16) -> None:
-    svg.runs([("mono", "jp@goiania", CYAN), ("mono", ":~$ ", DIM), ("mono", cmd, TEXT)], x, y, size)
+    svg.runs([("mono", "jp@goiania", ACCENT), ("mono", ":~$ ", DIM), ("mono", cmd, TEXT)], x, y, size)
 
 
 def comment(svg: Svg, s: str, x: float, y: float, size: float = 15) -> None:
@@ -187,7 +190,7 @@ def icon(path: pathlib.Path, x: float, y: float, size: float, color: str, stroke
     return f'<g transform="translate({x:.1f} {y:.1f}) scale({k:.3f})" {style}>{inner}</g>'
 
 
-def flow(path_d: str, dur: float, begin: float, color: str = AMBER) -> str:
+def flow(path_d: str, dur: float, begin: float, color: str = ACCENT) -> str:
     return (f'<circle r="3" fill="{color}"><animateMotion path="{path_d}" dur="{dur}s" begin="{begin}s" '
             f'repeatCount="indefinite"/></circle>')
 
@@ -202,7 +205,7 @@ def particles(svg: Svg, n: int, box: tuple[float, float, float, float], seed: in
         x, y = rnd.uniform(x0, x1), rnd.uniform(y0, y1)
         dur = rnd.uniform(7, 15)
         r = rnd.choice([.8, 1.1, 1.4, 1.8])
-        color = rnd.choice([CYAN, CYAN, AMBER, SOFT])
+        color = rnd.choices([DIM, ACCENT, SIGNAL], [80, 16, 4])[0]
         peak = rnd.uniform(.35, .85)
         out.append(f'<circle cx="{x:.1f}" r="{r}" fill="{color}" opacity="0">'
                    f'<animate attributeName="cy" values="{y:.1f};{y - rise:.1f}" dur="{dur:.1f}s" begin="-{rnd.uniform(0, dur):.1f}s" repeatCount="indefinite"/>'
@@ -248,7 +251,7 @@ def icosahedron(svg: Svg, cx: float, cy: float, r: float, seconds: float = 26, s
 
     frames = [[project(v, k / steps) for v in verts] for k in range(steps + 1)]
     vals = lambda seq: ";".join(f"{s:.1f}" for s in seq)  # noqa: E731
-    out = [f'<g stroke="{AMBER}" stroke-width="1.3" stroke-linecap="round">']
+    out = [f'<g stroke="{ACCENT}" stroke-width="1.3" stroke-linecap="round">']
     for i, j in edges:
         attrs = "".join(
             f'<animate attributeName="{a}" values="{vals(f[idx][k] for f in frames)}" dur="{seconds}s" repeatCount="indefinite"/>'
@@ -257,7 +260,7 @@ def icosahedron(svg: Svg, cx: float, cy: float, r: float, seconds: float = 26, s
         out.append(f'<line>{attrs}<animate attributeName="stroke-opacity" values="{depth}" dur="{seconds}s" repeatCount="indefinite"/></line>')
     out.append("</g>")
     for i in range(12):
-        out.append(f'<circle r="2.6" fill="{CYAN}">'
+        out.append(f'<circle r="2.6" fill="{SIGNAL}">'
                    f'<animate attributeName="cx" values="{vals(f[i][0] for f in frames)}" dur="{seconds}s" repeatCount="indefinite"/>'
                    f'<animate attributeName="cy" values="{vals(f[i][1] for f in frames)}" dur="{seconds}s" repeatCount="indefinite"/></circle>')
     svg.add("".join(out))
@@ -283,7 +286,7 @@ def typing(svg: Svg, phrases: list[str], x: float, y: float, size: float, slot: 
         out.append(f'<g clip-path="url(#{uid}{i})">{svg.text("mono", p, x, y, size, TEXT)}</g>')
         cur += [(t, x + c * adv) for t, c in keys if s <= t <= s + L]
     pairs = dedupe(sorted(cur) + [(1.0, x)])
-    out.append(f'<rect y="{y - size * .82}" width="{adv:.1f}" height="{size * 1.05:.1f}" fill="{AMBER}">'
+    out.append(f'<rect y="{y - size * .82}" width="{adv:.1f}" height="{size * 1.05:.1f}" fill="{SIGNAL}">'
                f'<animate attributeName="x" values="{";".join(f"{v:.1f}" for _, v in pairs)}" '
                f'keyTimes="{";".join(f"{t:.4f}" for t, _ in pairs)}" calcMode="discrete" dur="{total}s" repeatCount="indefinite"/>'
                f'<animate attributeName="opacity" values="1;1;0;0" keyTimes="0;.5;.5;1" dur="1s" repeatCount="indefinite"/></rect>')
@@ -300,34 +303,45 @@ def dedupe(keys):
     return out
 
 
+SPACING = 'letter-spacing="-.02em"'
+
+
+def signed(svg: Svg, s: str, x: float, y: float, size: float) -> str:
+    """A display line whose closing punctuation is the crimson full stop."""
+    svg.chars["display"].update(s)
+    return (f'<text x="{x}" y="{y}" font-family="{FONTS["display"][0]}" font-size="{size}" fill="{TEXT}" {SPACING}>'
+            f'{html.escape(s[:-1])}<tspan fill="{SIGNAL}">{html.escape(s[-1])}</tspan></text>')
+
+
 def glitch_name(svg: Svg, lines: list[str], x: float, ys: list[float], size: float) -> None:
-    """The one orchestrated moment: every few seconds the name tears into cyan/amber ghosts."""
+    """The one orchestrated moment: every few seconds the name tears into purple/crimson ghosts."""
     shake = "0 0;0 0;-3 1;4 -1;0 0;0 0"
     kt = "0;.9;.92;.95;.97;1"
-    for color, dx in ((CYAN, -3), (AMBER, 3)):
-        g = "".join(svg.text("mono-x", s, x + dx, y, size, color, 'letter-spacing="-2"') for s, y in zip(lines, ys))
+    for color, dx in ((ACCENT, -3), (SIGNAL, 3)):
+        g = "".join(svg.text("display", s, x + dx, y, size, color, SPACING) for s, y in zip(lines, ys))
         svg.add(f'<g opacity="0">{g}<animate attributeName="opacity" values="0;0;.75;.55;0;0" keyTimes="{kt}" dur="7s" repeatCount="indefinite"/>'
                 f'<animateTransform attributeName="transform" type="translate" values="{shake}" keyTimes="{kt}" dur="7s" repeatCount="indefinite"/></g>')
-    main = "".join(svg.text("mono-x", s, x, y, size, TEXT, 'letter-spacing="-2"') for s, y in zip(lines, ys))
-    svg.add(f'<g>{main}</g>')
+    for s, y in zip(lines[:-1], ys):
+        svg.add(svg.text("display", s, x, y, size, TEXT, SPACING))
+    svg.add(signed(svg, lines[-1], x, ys[-1], size))
 
 
 def header(lang: str) -> str:
     c = COPY[lang]
     svg = Svg(W, 450)
     sheet(svg)
-    waves(svg, [(318, 22, 340, 9, CYAN, .34), (338, 14, 230, 6, AMBER, .4), (360, 30, 520, 14, CYAN, .18)])
+    waves(svg, [(318, 22, 340, 9, ACCENT, .34), (338, 14, 230, 6, SIGNAL, .4), (360, 30, 520, 14, BRAND, .3)])
     particles(svg, 70, (20, 60, 1180, 420), 5)
     icosahedron(svg, 960, 190, 128)
     # keep the text side legible over the backdrop
     svg.add(f'<defs><linearGradient id="veil" x1="0" x2="1"><stop offset=".3" stop-color="{BG}" stop-opacity=".85"/>'
             f'<stop offset=".62" stop-color="{BG}" stop-opacity="0"/></linearGradient></defs>'
-            f'<rect width="{W}" height="450" rx="12" fill="url(#veil)"/>')
+            f'<rect width="{W}" height="450" fill="url(#veil)"/>')
     prompt(svg, "whoami", 56, 72)
-    glitch_name(svg, ["João Pedro", "Gonçalves"], 52, [150, 226], 72)
+    glitch_name(svg, ["joão pedro", "gonçalves."], 54, [148, 222], 76)
     for k, line in enumerate(c["role"]):
-        svg.add(svg.text("body", line, 58, 276 + k * 27, 19, SOFT))
-    svg.add(svg.text("mono", "$", 58, 368, 18, AMBER))
+        svg.add(svg.text("body", line, 58, 276 + k * 27, 17, SOFT))
+    svg.add(svg.text("mono", "$", 58, 368, 18, DIM))
     typing(svg, c["typing"], 80, 368, 18, 4.6, "t")
     tmux(svg, lang, 0)
     frame(svg)
@@ -361,17 +375,16 @@ def status(lang: str) -> str:
     sheet(svg)
     titlebar(svg, "~/status")
     prompt(svg, "status --now", 40, 86)
-    svg.add(f'<circle cx="{W - 96}" cy="80" r="5" fill="{RED}"><animate attributeName="opacity" values="1;.2;1" dur="1.4s" repeatCount="indefinite"/></circle>')
-    svg.add(svg.text("mono-b", "rec", W - 84, 86, 15, RED))
+    svg.add(f'<circle cx="{W - 96}" cy="80" r="5" fill="{SIGNAL}"><animate attributeName="opacity" values="1;.2;1" dur="1.4s" repeatCount="indefinite"/></circle>')
+    svg.add(svg.text("mono-b", "rec", W - 84, 86, 15, SIGNAL))
     for i, (unit, state, desc) in enumerate(rows):
         y = top + rh * i + 18
         active = state == "on"
-        color = AMBER if active else CYAN
-        mark = "●" if active else "○"
-        svg.add(svg.text("mono", mark, 40, y, 16, color))
+        color = ACCENT if active else DIM
+        svg.add(f'<circle cx="45" cy="{y - 5.5}" r="4" ' + (f'fill="{SIGNAL}"/>' if active else f'fill="none" stroke="{DIM}" stroke-width="1.4"/>'))
         svg.add(svg.text("mono-b", unit, 66, y, 16, TEXT))
         svg.add(svg.text("mono", c["states"][state], 206, y, 15, color))
-        svg.add(svg.text("body", desc, 320, y, 18, SOFT))
+        svg.add(svg.text("body", desc, 320, y, 14.5, SOFT))
         sparkline(svg, 950, y - 22, 206, 26, 40 + i * 7, color, f"s{i}")
     tmux(svg, lang, 1, c["status_foot"])
     frame(svg)
@@ -393,10 +406,10 @@ def projects_matrix(lang: str) -> str:
         y = top + r * rowh
         svg.add(svg.text("mono", name, 40, y + 38, 14, DIM))
         if r:
-            svg.add(f'<line x1="40" y1="{y}" x2="{W - 40}" y2="{y}" stroke="{LINE}" stroke-dasharray="2 5"/>')
+            svg.add(f'<line x1="40" y1="{y}" x2="{W - 40}" y2="{y}" stroke="{LINE}"/>')
     for i, p in enumerate(projects):
         cx = left + i * colw + colw / 2
-        svg.add(svg.text("mono-b", f"[{i + 1}]", cx, top - 40, 15, AMBER, 'text-anchor="middle"'))
+        svg.add(svg.text("mono-b", f"[{i + 1}]", cx, top - 40, 15, ACCENT, 'text-anchor="middle"'))
         svg.add(svg.text("mono-b", p["short"], cx, top - 16, 14, TEXT, 'text-anchor="middle"'))
         ys = []
         bw = colw - 16
@@ -404,7 +417,7 @@ def projects_matrix(lang: str) -> str:
             y = top + r * rowh + rowh / 2
             if label:
                 ys.append(y)
-                svg.add(f'<rect x="{cx - bw / 2}" y="{y - 16}" width="{bw}" height="32" rx="4" fill="{PANEL}" stroke="{LINE}"/>')
+                svg.add(f'<rect x="{cx - bw / 2}" y="{y - 16}" width="{bw}" height="32" fill="{PANEL}" stroke="{LINE}"/>')
                 size = 13
                 while measure("mono", label, size) > bw - 12:
                     size -= .5
@@ -414,7 +427,7 @@ def projects_matrix(lang: str) -> str:
         for a, b in zip(ys, ys[1:]):
             svg.add(f'<line x1="{cx}" y1="{a + 16}" x2="{cx}" y2="{b - 16}" stroke="{LINE}" stroke-width="1.5"/>')
         if len(ys) > 1:
-            svg.add(flow(f"M{cx} {ys[0] + 16}V{ys[-1] - 16}", 1.4 + .25 * len(ys), i * .45, CYAN if i % 2 else AMBER))
+            svg.add(flow(f"M{cx} {ys[0] + 16}V{ys[-1] - 16}", 1.4 + .25 * len(ys), i * .45, SIGNAL if i % 2 else ACCENT))
     tmux(svg, lang, 2)
     frame(svg)
     return svg.render(c["proj_title"])
@@ -424,21 +437,21 @@ def project_card(lang: str, i: int) -> str:
     c = COPY[lang]
     p = c["projects"][i]
     svg = Svg(600, 300)
-    sheet(svg, 10)
+    sheet(svg)
     titlebar(svg, f"{c['proj_path']}/{p['slug']}")
-    svg.add(svg.text("mono-b", f"[{i + 1}]", 32, 92, 20, AMBER))
-    svg.add(svg.text("mono-b", p["title"], 80, 92, 22, TEXT))
-    svg.add(icon(ICONS / "lucide" / f"{p['icon']}.svg", 536, 66, 32, CYAN, True))
-    for k, line in enumerate(wrap("body", p["desc"], 18, 530)[:4]):
-        svg.add(svg.text("body", line, 34, 136 + k * 27, 18, SOFT))
+    svg.add(svg.text("mono", f"[{i + 1}]", 34, 92, 19, ACCENT))
+    svg.add(svg.text("title", p["title"], 80, 92, 26, TEXT, 'letter-spacing="-.01em"'))
+    svg.add(icon(ICONS / "lucide" / f"{p['icon']}.svg", 536, 66, 32, ACCENT, True))
+    for k, line in enumerate(wrap("body", p["desc"], 15.5, 532)):
+        svg.add(svg.text("body", line, 34, 130 + k * 25, 15.5, SOFT))
     x = 34
     for tag in p["tags"]:
         label = tag
         w = measure("mono", label, 13) + 18
-        svg.add(f'<rect x="{x}" y="250" width="{w:.1f}" height="26" rx="4" fill="{PANEL}" stroke="{LINE}"/>')
-        svg.add(svg.text("mono", label, x + 9, 267.5, 13, CYAN))
+        svg.add(f'<rect x="{x}" y="250" width="{w:.1f}" height="26" fill="{PANEL}" stroke="{TAG_LINE}"/>')
+        svg.add(svg.text("mono", label, x + 9, 267.5, 13, TAG))
         x += w + 8
-    frame(svg, 10)
+    frame(svg)
     return svg.render(p["title"])
 
 
@@ -455,11 +468,11 @@ def toolbox(lang: str) -> str:
     prompt(svg, "stack --layers", 40, 86)
     y = top
     for r, (name, ai, tools) in enumerate(layers):
-        color = AMBER if ai else TEXT
+        color = ACCENT if ai else TEXT
         if r:
-            svg.add(f'<line x1="40" y1="{y}" x2="{W - 40}" y2="{y}" stroke="{LINE}" stroke-dasharray="2 5"/>')
+            svg.add(f'<line x1="40" y1="{y}" x2="{W - 40}" y2="{y}" stroke="{LINE}"/>')
         svg.add(svg.text("mono", f"{len(layers) - r}", 40, y + 44, 14, DIM))
-        svg.add(svg.text("mono-b", name, 66, y + 44, 15, AMBER if ai else SOFT))
+        svg.add(svg.text("mono-b", name, 66, y + 44, 15, ACCENT if ai else SOFT))
         for j, (slug, label) in enumerate(tools):
             x = 300 + (j % per) * 104
             if j and j % per == 0:
@@ -471,7 +484,7 @@ def toolbox(lang: str) -> str:
             if f.exists():
                 svg.add(icon(f, cx - 16, y + 14, 32, color, False))
             else:  # brand without a public icon: lettered box
-                svg.add(f'<rect x="{cx - 19}" y="{y + 12}" width="38" height="36" rx="4" fill="none" stroke="{color}" stroke-width="1.6"/>')
+                svg.add(f'<rect x="{cx - 19}" y="{y + 12}" width="38" height="36" fill="none" stroke="{color}" stroke-width="1.6"/>')
                 svg.add(svg.text("mono-b", slug, cx, y + 35, 13 if len(slug) < 4 else 11, color, 'text-anchor="middle"'))
             size = 12.5
             while measure("mono", label, size) > cell - 6:
@@ -488,10 +501,10 @@ def footer(lang: str) -> str:
     c = COPY[lang]
     svg = Svg(W, 172)
     sheet(svg)
-    waves(svg, [(146, 9, 300, 8, CYAN, .3), (154, 6, 200, 5, AMBER, .35)])
+    waves(svg, [(146, 9, 300, 8, ACCENT, .3), (154, 6, 200, 5, SIGNAL, .35)])
     particles(svg, 40, (20, 30, 1180, 162), 9, rise=70)
     prompt(svg, f'echo "{c["footer_msg"]}"', 40, 56)
-    svg.add(svg.text("mono-x", c["footer_msg"], 40, 112, 34, TEXT, 'letter-spacing="-1"'))
+    svg.add(signed(svg, c["footer_msg"], 40, 112, 38))
     frame(svg)
     return svg.render(c["footer_msg"])
 
@@ -566,7 +579,7 @@ COPY = {
                       "Feito por uma equipe de quatro, com arte e trilha sonora próprias."),
         ],
         "tool_title": "Ferramentas",
-        "tool_legend": "camadas de IA em âmbar",
+        "tool_legend": "camadas de IA em púrpura",
         "toolbox": [
             ("ML clássico e numérico", True, [("scikitlearn", "scikit-learn"), ("numpy", "NumPy"), ("pandas", "pandas"),
                                                ("scipy", "SciPy"), ("jupyter", "Jupyter"), ("onnx", "ONNX")]),
@@ -645,7 +658,7 @@ COPY = {
                       "flowers. Made by a team of four, with original art and soundtrack."),
         ],
         "tool_title": "Toolbox",
-        "tool_legend": "AI layers in amber",
+        "tool_legend": "AI layers in purple",
         "toolbox": [
             ("classical + numeric ML", True, [("scikitlearn", "scikit-learn"), ("numpy", "NumPy"), ("pandas", "pandas"),
                                               ("scipy", "SciPy"), ("jupyter", "Jupyter"), ("onnx", "ONNX")]),
