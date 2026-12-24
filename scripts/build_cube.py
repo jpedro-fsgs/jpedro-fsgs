@@ -14,7 +14,7 @@ import math
 
 import numpy as np
 
-from build_assets import DIM, FONTS, OUT, PAPER, SOFT, YELLOW, Svg, frame, sheet
+from build_assets import ACCENT, BRAND, BRIDGE, DIM, FONTS, OUT, SIGNAL, TEXT, Svg, frame, sheet
 
 COLS, ROWS = 52, 26
 FRAMES, FPS = 72, 12
@@ -23,10 +23,10 @@ SCALE = 4.1  # rows per cube unit
 RAMP = " .:-=+*#%@"
 FAMILY = FONTS["mono"][0]
 
-STICKER = {  # face normal -> colour (blueprint-friendly Rubik palette)
-    (1, 0, 0): "#e5533d", (-1, 0, 0): "#f08a3c",
-    (0, 1, 0): PAPER, (0, -1, 0): YELLOW,
-    (0, 0, 1): "#6fcf97", (0, 0, -1): "#6fa8ff",
+STICKER = {  # face normal -> colour (Rubik faces in the Alvorada palette: no green)
+    (1, 0, 0): SIGNAL, (-1, 0, 0): BRIDGE,
+    (0, 1, 0): TEXT, (0, -1, 0): DIM,
+    (0, 0, 1): ACCENT, (0, 0, -1): BRAND,
 }
 BODY = None  # cube body: drawn in the group's default fill, no tag needed
 CLASS = {}
@@ -135,7 +135,7 @@ def rasterize(cubies, turn, f):
 
 def main() -> None:
     svg = Svg(int(COLS * ADV + 64), int(ROWS * LINE + 96))
-    sheet(svg, 10)
+    sheet(svg)
     dt = 1 / FPS
     total = FRAMES * dt
     svg.css.append(f".f{{opacity:0;animation:a {total:.3f}s steps(1,end) infinite}}"
@@ -167,13 +167,13 @@ def main() -> None:
         # move notation under the cube, current move highlighted
         notes, x = [], ox
         for i, (label, *_ ) in enumerate(MOVES):
-            notes.append(f'<tspan fill="{YELLOW if i == k else DIM}">{html.escape(label)}</tspan> ')
+            notes.append(f'<tspan fill="{SIGNAL if i == k else DIM}">{html.escape(label)}</tspan> ')
         svg.chars["mono"].update(moves_line)
         rows.append(f'<text x="{ox}" y="{oy + ROWS * LINE + 22:.1f}" xml:space="preserve" font-size="15">{"".join(notes)}</text>')
         style = f'animation-delay:{f * dt:.3f}s'
         svg.add(f'<g class="f f{f}" style="{style}" font-family="{FAMILY}" font-size="{SIZE}" fill="{DIM}">{"".join(rows)}</g>')
     svg.css.append("".join(f".{k}{{fill:{c}}}" for c, k in CLASS.items()))
-    frame(svg, 10)
+    frame(svg)
     data = svg.render("ASCII Rubik's cube turning")
     (OUT / "cube.svg").write_text(data, encoding="utf-8")
     print(f"cube.svg {len(data) / 1024:.1f} KB, {FRAMES} frames")
