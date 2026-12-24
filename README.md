@@ -52,7 +52,7 @@ Degree in Systems Analysis and Development from PUC Goiás, now studying Informa
 
 </details>
 
-<img src="assets/toolbox-en.svg" width="100%" alt="Toolbox by layer: classical and numeric ML, models and inference, agents and protocols, model operations, data, platform, cloud, languages, embedded and games" />
+<img src="assets/toolbox-en.svg" width="100%" alt="Toolbox by layer: classical and numeric ML, models and inference, agents and protocols, model operations, data, backend, web, platform, cloud, languages, embedded and games" />
 
 <!-- ACTIVITY:START -->
 <img src="assets/activity-en.svg" width="100%" alt="Recent activity" />

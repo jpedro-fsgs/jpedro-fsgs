@@ -52,7 +52,7 @@ Formado em Análise e Desenvolvimento de Sistemas pela PUC Goiás, hoje em Siste
 
 </details>
 
-<img src="assets/toolbox-pt.svg" width="100%" alt="Ferramentas por camada: ML clássico e numérico, modelos e inferência, agentes e protocolos, operação de modelos, dados, plataforma, nuvem, linguagens, embarcados e jogos" />
+<img src="assets/toolbox-pt.svg" width="100%" alt="Ferramentas por camada: ML clássico e numérico, modelos e inferência, agentes e protocolos, operação de modelos, dados, backend, web, plataforma, nuvem, linguagens, embarcados e jogos" />
 
 <!-- ACTIVITY:START -->
 <img src="assets/activity-pt.svg" width="100%" alt="Atividade recente" />
